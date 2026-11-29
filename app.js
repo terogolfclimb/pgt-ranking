@@ -20,44 +20,57 @@ let config = { seasons: {} }, season = null, cat = 0, events = {}, loading = fal
 const S = () => config.seasons[season] || {};
 const points = () => (S().points && S().points.length ? S().points : [100, 80, 70, 60, 55, 50, 46, 42, 39, 36, 34, 32, 30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10, 8, 6, 5, 4, 3, 2, 1]);
 const bestN = () => Number(S().bestN) || 4;
-const seasonEvents = () => (S().events || []).map(e => ({ cfg: e, ...(events[e.id] || {}) })).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+const seasonEvents = () => (S().events || []).map(e => ({ cfg: e, ...(events[evKey(e)] || {}) })).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
 
 /* ---------- GameBook-tulosten muunto ---------- */
 // SCR: lyöntipeli, viiva = 2 × par + 2, sijat lyöntimäärän mukaan (sama tulos = jaettu sija)
-// HCP: GameBookin tasoituksellinen lista sijoineen
-function convert(id, d, cfgName) {
-  const rounds = d.rounds || [];
-  const parOf = rid => (rounds.find(r => r.id === rid)?.par || []).map(Number);
+// HCP: tasoituksellinen tulos, sama tulos = jaettu sija
+// round (1, 2, …): monikierroksisen kilpailun yksittäinen kierros omana osakilpailunaan
+const evKey = e => (e.round ? `${e.id}-${e.round}` : String(e.id));
+function convert(d, cfg) {
+  const allRounds = d.rounds || [];
+  const rounds = cfg.round ? [allRounds[cfg.round - 1]].filter(Boolean) : allRounds;
+  const rIds = new Set(rounds.map(r => r.id));
+  const parOf = rid => (allRounds.find(r => r.id === rid)?.par || []).map(Number);
   const scratch = d.scratch?.players || [];
   const scr = [];
   for (const p of scratch) {
     let played = 0, lines = [], holes = 0;
-    for (const r of p.rounds || []) {
+    for (const r of (p.rounds || []).filter(r => rIds.has(r.id))) {
       const par = parOf(r.id);
       (r.strokes || []).forEach((s, i) => {
         if (s === '' || s === '-' || s == null) { if (par[i]) lines.push(par[i]); }
         else { played += Number(s) || 0; holes++; }
       });
     }
-    if (!holes) continue; // ei pelannut lainkaan
-    const total = played + lines.reduce((t, x) => t + pickup(x), 0);
-    scr.push({ name: clean(p.name), score: total, played, lines });
+    if (!holes) continue; // ei pelannut kierrosta lainkaan
+    scr.push({ name: clean(p.name), score: played + lines.reduce((t, x) => t + pickup(x), 0), played, lines });
   }
   scr.forEach(r => { r.pos = 1 + scr.filter(x => x.score < r.score).length; });
-  // tasoituksellinen lista = se primary/secondary, jonka tulokset eivät ole bruttotuloksia
+  // tasoituksellinen lista = se primary/secondary, jonka tulokset eivät ole bruttotuloksia (tasapelissä primary)
   const gross = new Map(scratch.map(p => [clean(p.name), String(p.score)]));
   const lists = ['primary', 'secondary'].map(k => d[k]?.players || []).filter(l => l.length);
   const grossLike = l => l.filter(p => gross.get(clean(p.name)) === String(p.score)).length / l.length;
   const hcpList = lists.sort((a, b) => grossLike(a) - grossLike(b))[0] || [];
-  const hcp = hcpList.map(p => ({ name: clean(p.name), pos: parseInt(String(p.position).replace(/\D/g, ''), 10), score: p.score, n: parseFloat(p.score) }))
-    .filter(r => r.pos > 0 && Number.isFinite(r.n));
-  // sama tulos = jaettu sija (pisteet jaetaan award-funktiossa). Suunta GameBookin järjestyksestä:
-  // pistebogeyssa isompi on parempi, nettolyöntipelissä pienempi.
-  const ordered = [...hcp].sort((a, b) => a.pos - b.pos);
-  const higherWins = ordered.length > 1 && ordered[0].n > ordered[ordered.length - 1].n;
-  const newPos = hcp.map(r => 1 + hcp.filter(x => (higherWins ? x.n > r.n : x.n < r.n)).length);
-  hcp.forEach((r, i) => { r.pos = newPos[i]; delete r.n; });
-  return { id, name: cfgName || d.name, date: rounds[0]?.startTime || '', course: [rounds[0]?.clubName, rounds[0]?.courseName].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' – '), results: { SCR: scr, HCP: hcp } };
+  const ordered = hcpList.filter(p => /\d/.test(String(p.position)));
+  const higherWins = ordered.length > 1 && parseFloat(ordered[0].score) > parseFloat(ordered[ordered.length - 1].score);
+  const hcp = [];
+  for (const p of hcpList) {
+    let n;
+    if (cfg.round) {
+      const r = (p.rounds || []).find(r => rIds.has(r.id));
+      if (!r || !(r.strokes || []).some(s => s && s !== '-')) continue;
+      n = parseFloat(r.scoreTotal);
+    } else {
+      if (!/\d/.test(String(p.position))) continue;
+      n = parseFloat(p.score);
+    }
+    if (Number.isFinite(n)) hcp.push({ name: clean(p.name), score: String(n), n });
+  }
+  hcp.forEach(r => { r.pos = 1 + hcp.filter(x => (higherWins ? x.n > r.n : x.n < r.n)).length; });
+  hcp.forEach(r => delete r.n);
+  const r0 = rounds[0] || {};
+  return { id: evKey(cfg), name: cfg.name || d.name, date: r0.startTime || '', course: [r0.clubName, r0.courseName].filter(Boolean).map(x => x.trim()).filter((v, i, a) => a.indexOf(v) === i).join(' – '), results: { SCR: scr, HCP: hcp } };
 }
 
 /* ---------- pisteytys: tasasijoilla pisteet jaetaan keskiarvona ---------- */
@@ -94,19 +107,20 @@ function ranking(ci) {
 /* ---------- haku ---------- */
 async function loadSeason(force) {
   const list = S().events || [];
-  const todo = list.filter(e => force || !events[e.id]);
+  const todo = list.filter(e => force || !events[evKey(e)]);
   if (!todo.length) { render(); return; }
   loading = true; render();
+  const raw = {}; // sama GameBook-kilpailu haetaan kerran, vaikka sen kierrokset olisivat eri osakilpailuja
+  const get = id => (raw[id] ||= fetch(API + encodeURIComponent(id) + '/leaderboard', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }));
   await Promise.all(todo.map(async e => {
+    const k = evKey(e);
     try {
-      const r = await fetch(API + encodeURIComponent(e.id) + '/leaderboard', { cache: 'no-store' });
-      if (!r.ok) throw new Error(r.status);
-      const j = await r.json();
-      events[e.id] = convert(String(e.id), j.data || j, e.name);
-      store.set('pgt-ev-' + e.id, JSON.stringify(events[e.id]));
+      const j = await get(e.id);
+      events[k] = convert(j.data || j, e);
+      store.set('pgt-ev-' + k, JSON.stringify(events[k]));
     } catch {
-      const c = store.get('pgt-ev-' + e.id);
-      events[e.id] = c ? { ...JSON.parse(c), stale: true } : { id: String(e.id), name: e.name || 'Kilpailu ' + e.id, error: true };
+      const c = store.get('pgt-ev-' + k);
+      events[k] = c ? { ...JSON.parse(c), stale: true } : { id: k, name: e.name || 'Kilpailu ' + e.id, error: true };
     }
   }));
   loading = false; render();
@@ -139,14 +153,14 @@ function renderEvents() {
   $('#evList').innerHTML = evs.length ? evs.map(e => {
     const t = dm(e.date);
     const sub = e.results ? esc(e.course || '') : (e.error ? 'Tulosten haku epäonnistui' : 'Ladataan…');
-    return `<div class="kisa"><div class="d">${esc(t.d)}<small>${esc(t.y)}</small></div><div><b>${esc(e.name || e.cfg.name || 'Kilpailu')}</b><span class="mut">${sub}</span></div><a class="btn" href="#kisa-${encodeURIComponent(e.cfg.id)}">Avaa</a></div>`;
+    return `<div class="kisa"><div class="d">${esc(t.d)}<small>${esc(t.y)}</small></div><div><b>${esc(e.name || e.cfg.name || 'Kilpailu')}</b><span class="mut">${sub}</span></div><a class="btn" href="#kisa-${encodeURIComponent(evKey(e.cfg))}">Avaa</a></div>`;
   }).join('') : `<p class="mut">Kaudella ${esc(season)} ei ole vielä kilpailuja.</p>`;
 }
 function resultsTable(list, scr) {
   return `<table><thead><tr><th>#</th><th>Pelaaja</th><th class="n">${scr ? 'Lyönnit' : 'Tulos'}</th><th class="n">Pist.</th></tr></thead><tbody>${list.map(r => `<tr><td class="pos">${r.tied ? 'T' : ''}${r.pos}.</td><td>${esc(r.name)}${r.lines?.length ? `<span class="lines">${esc(r.played)} + ${r.lines.length} ${r.lines.length > 1 ? 'viivaa' : 'viiva'} (${r.lines.map(x => 'par ' + esc(x) + ' = ' + pickup(+x)).join(', ')})</span>` : ''}</td><td class="n">${esc(r.score)}</td><td class="n tot">${fmt(r.pts)}</td></tr>`).join('')}</tbody></table>`;
 }
 function renderKisa(id) {
-  const e = seasonEvents().find(x => String(x.cfg.id) === String(id)) || Object.values(config.seasons).flatMap(s => s.events || []).map(c => ({ cfg: c, ...(events[c.id] || {}) })).find(x => String(x.cfg.id) === String(id));
+  const e = seasonEvents().find(x => evKey(x.cfg) === String(id));
   if (!e) { $('#v-kisa').innerHTML = '<div class="card mut">Kilpailua ei löytynyt.</div>'; return; }
   const link = `<a href="${SITE}${encodeURIComponent(e.cfg.id)}" target="_blank" rel="noopener">Tulokset GameBookissa</a>`;
   if (!e.results) { $('#v-kisa').innerHTML = `<section class="kisahead"><h2>${esc(e.name || e.cfg.name || 'Kilpailu')}</h2><div class="sub">${e.error ? 'Tulosten haku epäonnistui. ' : 'Ladataan… '}${link}</div></section>`; return; }

@@ -41,8 +41,22 @@
       "rulesText": "Kaudella on 5 osakilpailua, joista pelaajan 4 parasta tulosta lasketaan rankingiin.",
       "events": [
         {
+          "id": 85476,
+          "name": "PGT1"
+        },
+        {
+          "id": 90992,
+          "round": 1,
+          "name": "PGT3 SM 1. krs"
+        },
+        {
+          "id": 90992,
+          "round": 2,
+          "name": "PGT4 SM 2. krs"
+        },
+        {
           "id": 93256,
-          "name": "PGT 2026 Finaali"
+          "name": "PGT5 Finaali"
         }
       ],
       "plannedEvents": 5
