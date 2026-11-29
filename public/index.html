@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PGT ranking</title>
+<meta name="theme-color" content="#0f4a34">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4a34'/%3E%3Cpath d='M24 50V12l20 8-20 8' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Cellipse cx='32' cy='52' rx='16' ry='4' fill='%23c42032'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2ec,#08130f);--board:light-dark(#ffffff,#10201a);--ink:light-dark(#11201a,#e6eee8);--mut:light-dark(#5d6d64,#93a59a);--line:light-dark(#dbe3dc,#22362d);--green:#0f4a34;--green2:light-dark(#e3efe6,#173528);--red:light-dark(#c42032,#ff6b74);--on:#ffffff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto;width:100%}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:30px;margin-bottom:14px}h3{font-size:21px}
+a{color:inherit}
+header{background:var(--green);color:var(--on);padding-bottom:0}
+header .top{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;justify-content:space-between}
+header .brand{text-decoration:none}
+header p{margin:4px 0 0;opacity:.85}
+nav{display:flex;gap:4px;margin-top:20px;flex-wrap:wrap}
+nav a{color:var(--on);text-decoration:none;padding:10px 16px;border-radius:8px 8px 0 0;font-weight:600;opacity:.8;min-height:44px;display:flex;align-items:center}
+nav a[aria-current]{background:var(--bg);color:var(--ink);opacity:1}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+select,input,textarea,button{font:inherit;font-size:16px;color:inherit}
+select,input,textarea{background:var(--board);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px}
+header select{border-color:transparent}
+textarea{width:100%;min-height:180px;font:15px/1.45 ui-monospace,Menlo,monospace;resize:vertical}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--board);cursor:pointer;font-weight:600}
+button.pri{background:var(--green);color:var(--on);border-color:var(--green)}
+button.del{color:var(--red)}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
+.seg{display:inline-flex;background:var(--green2);border-radius:10px;padding:4px}
+.seg button{border:0;background:none;min-width:80px}
+.seg button[aria-pressed=true]{background:var(--green);color:var(--on)}
+/* etusivu */
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px}
+.tile{display:flex;flex-direction:column;justify-content:space-between;gap:28px;min-height:210px;padding:26px;border-radius:16px;text-decoration:none;background:var(--board);border:1px solid var(--line);box-shadow:0 10px 30px -22px rgba(0,0,0,.6);transition:transform .15s}
+.tile:hover{transform:translateY(-2px)}
+.tile b{font:700 clamp(28px,3vw,36px)/1.05 "Barlow Condensed",sans-serif}
+.tile span{color:var(--mut)}
+.tile svg{width:56px;height:56px}
+.tile.main{background:var(--green);color:var(--on);border-color:var(--green)}
+.tile.main span{color:#cfe3d6}
+.leaders{margin-top:28px}
+/* taulut */
+.board{background:var(--board);border:6px solid var(--green);border-radius:14px;box-shadow:0 10px 30px -18px rgba(0,0,0,.5)}
+.meta{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--mut)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font:600 13px/1.2 Barlow,sans-serif;color:var(--mut)}
+.lb td{font-family:"Barlow Condensed",sans-serif;font-size:19px}
+.lb .pos{width:3.2em;color:var(--mut);font-weight:600}
+.lb tr:nth-child(-n+3) .pos,.lb tr:nth-child(-n+3) .tot{color:var(--red)}
+.lb .nm{font-weight:600;white-space:nowrap;position:sticky;left:0;background:var(--board)}
+.lb .tot{font-weight:700;font-size:22px;text-align:right;white-space:nowrap}
+.ev{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th.ev{max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.ev small{display:block;font:500 12px Barlow,sans-serif;color:var(--mut)}
+.ev.off{color:var(--mut);opacity:.6;font-weight:400}
+.ev.on{font-weight:700}
+.ev.none{color:var(--line)}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{padding:40px 20px;text-align:center;color:var(--mut)}
+.note{color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.card{background:var(--board);border:1px solid var(--line);border-radius:12px;padding:20px}
+.card p{max-width:70ch}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.card input{width:100%}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 160px}
+.ptable{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.ptable span{background:var(--green2);border-radius:6px;padding:6px 10px;font:600 17px "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;white-space:nowrap}
+.ptable em{font-style:normal;color:var(--mut);font-weight:500}
+.rules p{margin:0 0 12px}
+.pick{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.pick span{border:2px solid var(--green);border-radius:10px;padding:8px 14px;font:600 18px "Barlow Condensed",sans-serif}
+.evlist details{border-bottom:1px solid var(--line)}
+.evlist summary{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;padding:14px 4px;cursor:pointer;min-height:44px}
+.evlist summary b{font:700 21px "Barlow Condensed",sans-serif}
+.tag{font-size:12px;background:var(--green2);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.new{color:var(--red);font-size:12px;font-weight:600}
+.stack td:nth-child(2){white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+footer{margin-top:auto;color:var(--mut);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){.toast,.tile{transition:none}}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:13px}.lb td{font-size:17px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.tile{min-height:150px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="#etusivu"><h1>PGT – Poliisi Golf Tour</h1><p>Policy Golf ry:n kilpailut ja ranking</p></a>
+      <div class="ctl">
+        <label for="season" style="margin:0;color:var(--on)">Kausi</label>
+        <select id="season"></select>
+      </div>
+    </div>
+    <nav id="nav">
+      <a href="#etusivu">Etusivu</a>
+      <a href="#saannot">Säännöt ja pisteytys</a>
+      <a href="#kilpailut">Osakilpailut</a>
+      <a href="#ranking">Ranking</a>
+    </nav>
+  </div>
+</header>
+
+<main class="band"><div class="wrap">
+  <!-- Etusivu -->
+  <section id="v-etusivu">
+    <div class="hero">
+      <a class="tile" href="#saannot">
+        <svg viewBox="0 0 56 56" aria-hidden="true"><rect x="10" y="6" width="36" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M18 18h20M18 26h20M18 34h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        <div><b>Säännöt ja pisteytys</b><br><span>Miten rankingpisteet jaetaan</span></div>
+      </a>
+      <a class="tile" href="#kilpailut">
+        <svg viewBox="0 0 56 56" aria-hidden="true"><path d="M20 48V8l22 9-22 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><ellipse cx="28" cy="49" rx="16" ry="4" fill="currentColor" opacity=".25"/></svg>
+        <div><b>Osakilpailut</b><br><span id="tileEvents">Kauden kilpailut ja tulokset</span></div>
+      </a>
+      <a class="tile main" href="#ranking">
+        <svg viewBox="0 0 56 56" aria-hidden="true"><path d="M8 48h40" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="10" y="28" width="10" height="20" fill="currentColor" opacity=".55"/><rect x="23" y="14" width="10" height="34" fill="currentColor"/><rect x="36" y="34" width="10" height="14" fill="currentColor" opacity=".35"/></svg>
+        <div><b>Ranking</b><br><span>SCR- ja HCP-sarjojen tilanne</span></div>
+      </a>
+    </div>
+    <div class="grid leaders" id="leaders"></div>
+  </section>
+
+  <!-- Säännöt -->
+  <section id="v-saannot" hidden>
+    <h2>Säännöt ja pisteytys</h2>
+    <div class="grid">
+      <div class="card rules" id="rulesBox"></div>
+      <div class="card">
+        <h3 style="margin-bottom:12px">Rankingpisteet sijoittain</h3>
+        <div class="ptable" id="ptable"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Osakilpailut -->
+  <section id="v-kilpailut" hidden>
+    <h2>Osakilpailut</h2>
+    <div class="board evlist" id="evList" style="padding:0 12px"></div>
+  </section>
+
+  <!-- Ranking -->
+  <section id="v-ranking" hidden>
+    <div class="ctl" style="justify-content:space-between;margin-bottom:14px">
+      <h2 style="margin:0">Ranking</h2>
+      <div class="seg" id="cats" role="group" aria-label="Sarja"></div>
+    </div>
+    <div class="board">
+      <div class="meta"><span id="metaTxt">Ladataan…</span><button id="copyBtn" type="button">Kopioi tekstinä</button></div>
+      <div class="scroll" id="lbWrap"></div>
+    </div>
+    <p class="note">Lihavoidut pisteet lasketaan rankingiin, haaleat eivät mahdu parhaiden tulosten joukkoon. Pienellä on kilpailun sijoitus.</p>
+  </section>
+
+  <!-- Ylläpito -->
+  <section id="v-yllapito" hidden>
+    <form class="card" id="loginForm" style="max-width:420px">
+      <h2>Ylläpito</h2>
+      <p class="note">Kirjaudu salasanalla lisätäksesi ja muokataksesi kilpailuja.</p>
+      <label for="pw">Salasana</label><input id="pw" type="password" autocomplete="current-password" required>
+      <div class="ctl" style="margin-top:14px"><button class="pri" type="submit">Kirjaudu</button><span class="note" id="loginMsg"></span></div>
+    </form>
+    <div id="adminArea" hidden>
+      <div class="ctl" style="justify-content:space-between;margin-bottom:16px"><h2 style="margin:0">Ylläpito – kausi <span id="admSeason"></span></h2><button type="button" id="logoutBtn">Kirjaudu ulos</button></div>
+      <div class="grid">
+        <form class="card" id="evForm" style="grid-column:1/-1">
+          <h2 id="formTitle">Lisää kilpailu</h2>
+          <div class="row">
+            <div><label for="fName">Kilpailun nimi</label><input id="fName" required placeholder="esim. PGT 1"></div>
+            <div><label for="fDate">Päivämäärä</label><input id="fDate" type="date" required></div>
+            <div><label for="fUrl">GameBook-linkki (valinnainen)</label><input id="fUrl" type="url" placeholder="https://tournament-site.golfgamebook.com/…"></div>
+          </div>
+          <label for="fPars">Kentän par-luvut reiittäin (tarvitaan, jos viivat kirjataan reikä reiältä)</label><input id="fPars" placeholder="4 5 3 4 3 5 4 3 4 4 4 4 4 5 4 3 4 5" inputmode="numeric">
+          <p class="note">Liitä kunkin sarjan tuloslista GameBookista: yksi pelaaja per rivi, alussa sijoitus, esim. <code>1 Matti Meikäläinen 72</code>. Tasatulokset samalla sijalla (<code>T3</code> tai <code>3</code>).</p>
+          <p class="note"><b>Viivat lyöntipelisarjassa:</b> viiva = 2 × par + 2 lyöntiä. GameBook näyttää viivan vetäneen ilman tulosta, joten täydennä rivi: <code>Erkki Esimerkki 80 V4 V5</code> (80 lyöntiä + viivat par 4- ja par 5 -reiillä = 102) tai reikä reiältä <code>Erkki Esimerkki 5 6 4 5 - 6 5 4 5 5 6 4 5 6 5 4 - 6</code>.</p>
+          <div class="grid" id="catInputs"></div>
+          <div class="ctl" style="margin-top:16px">
+            <button class="pri" type="submit" id="saveBtn">Tallenna kilpailu</button>
+            <button type="button" id="cancelBtn" hidden>Peru muokkaus</button>
+            <span class="note" id="formMsg"></span>
+          </div>
+        </form>
+        <div class="card">
+          <h3>Kauden kilpailut</h3>
+          <div id="adminList"></div>
+        </div>
+        <form class="card" id="cfgForm">
+          <h3>Kauden säännöt</h3>
+          <label for="cCats">Sarjat (pilkulla eroteltuna)</label><input id="cCats">
+          <label for="cStroke">Lyöntipelisarjat, joissa viiva = 2 × par + 2</label><input id="cStroke">
+          <label for="cBest">Laskettavien kilpailujen määrä</label><input id="cBest" type="number" min="1" max="50">
+          <label for="cPts">Pisteet sijoittain 1., 2., 3. …</label><textarea id="cPts" style="min-height:90px"></textarea>
+          <label for="cRules">Lisätietoa säännöistä (näkyy Säännöt-sivulla)</label><textarea id="cRules" style="min-height:110px;font:inherit"></textarea>
+          <div class="ctl" style="margin-top:12px"><button class="pri" type="submit">Tallenna säännöt</button><span class="note" id="cfgMsg"></span></div>
+        </form>
+      </div>
+    </div>
+  </section>
+</div></main>
+<footer class="band"><div class="wrap"><span>Policy Golf ry · PGT-ranking</span><a href="#yllapito">Ylläpito</a></div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="app.js"></script>
+</body>
+</html>
