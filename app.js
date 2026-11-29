@@ -6,7 +6,7 @@ const API = 'https://tournament-api.golfgamebook.com/api/1/site/tournament/';
 const SITE = 'https://tournament-site.golfgamebook.com/tournament/';
 const VIEWS = ['ranking', 'kilpailut', 'saannot', 'kisa'];
 const CATS = ['SCR', 'HCP'];
-const LABEL = { SCR: 'SCR', HCP: 'PB HCP' }; // PB HCP = tasoituksellinen pistebogey
+const LABEL = { SCR: 'LP SCR', HCP: 'PB HCP' }; // PB HCP = tasoituksellinen pistebogey
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -200,13 +200,13 @@ function renderKisa(id) {
 function renderRules() {
   const p = points(), n = bestN();
   $('#rulesBox').innerHTML = `<h2>Säännöt – kausi ${esc(season)}</h2>
-    <p style="margin:10px 0 6px"><b>Sarjat:</b> <b>SCR</b> (lyöntipeli ilman tasoitusta) ja <b>PB HCP</b> (tasoituksellinen pistebogey).</p>
+    <p style="margin:10px 0 6px"><b>Sarjat:</b> <b>LP SCR</b> (lyöntipeli ilman tasoitusta; kuukausikilpailuissa sarjana on voinut olla PB SCR) ja <b>PB HCP</b> (tasoituksellinen pistebogey).</p>
     <ul style="padding-left:20px;margin:8px 0">
       <li>Jokaisesta osakilpailusta jaetaan rankingpisteitä sijoituksen mukaan. Voittaja saa <b>${fmt(p[0])} pistettä</b>, ja pisteitä saa ${p.length} parasta.</li>
       <li>Kauden <b>${n} parasta</b> osakilpailutulosta lasketaan yhteen.</li>
       <li><b>Rankingpisteitä saavat vain PolG:n jäsenet.</b> Jos kilpailussa on muitakin pelaajia (esim. SM-kisa), sijat lasketaan jäsenten kesken.</li>
       <li><b>Tasatulokset:</b> samalla tuloksella olevat pelaajat jakavat sijan, ja sijojen pisteet lasketaan yhteen ja jaetaan tasan. Esim. kaksi pelaajaa jaetulla 1. sijalla: (${fmt(p[0])} + ${fmt(p[1] || 0)}) / 2 = ${fmt((p[0] + (p[1] || 0)) / 2)} p kummallekin.</li>
-      <li><b>Viiva SCR-sarjassa:</b> viivan vetänyt pelaaja saa myös scratch-rankingpisteet. Viiva lasketaan 2 × par + 2 lyönniksi.</li>
+      <li><b>Viiva LP SCR -sarjassa:</b> viivan vetänyt pelaaja saa myös scratch-rankingpisteet. Viiva lasketaan 2 × par + 2 lyönniksi.</li>
       <li><b>Tasapisteet rankingissa:</b> edelle menee pelaaja, jolla on enemmän voittoja, sitten paremmat yksittäiset tulokset.</li>
     </ul>
     <div class="pk"><span>Par 3 = 8</span><span>Par 4 = 10</span><span>Par 5 = 12</span></div>
