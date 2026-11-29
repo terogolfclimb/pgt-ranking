@@ -22,7 +22,7 @@ const S = () => config.seasons[season] || {};
 const points = () => (S().points && S().points.length ? S().points : [100, 80, 70, 60, 55, 50, 46, 42, 39, 36, 34, 32, 30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10, 8, 6, 5, 4, 3, 2, 1]);
 const bestN = () => Number(S().bestN) || 4;
 const memberSet = () => new Set((S().members || []).map(key));
-const seasonEvents = () => (S().events || []).map(e => ({ cfg: e, ...(events[season + ':' + evKey(e)] || {}) })).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+const seasonEvents = () => (S().events || []).map(e => ({ cfg: e, ...(events[season + ':' + evKey(e)] || {}) })); // järjestys = config.json:n järjestys
 
 /* ---------- GameBook-tulosten muunto ---------- */
 // SCR: lyöntipeli, viiva = 2 × par + 2, sijat lyöntimäärän mukaan (sama tulos = jaettu sija)

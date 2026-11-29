@@ -45,6 +45,155 @@
           "name": "PGT1"
         },
         {
+          "id": "pgt2-2026",
+          "name": "PGT2",
+          "date": "",
+          "course": "Hirvihaara Golf, Mäntsälä",
+          "scrFormat": "pb",
+          "results": {
+            "SCR": [
+              [
+                "Kimmo Hyvärinen",
+                35
+              ],
+              [
+                "Sebastian Söderholm",
+                34
+              ],
+              [
+                "Teemu Kajanmaa",
+                30
+              ],
+              [
+                "Tero Järvinen",
+                27
+              ],
+              [
+                "Anne Averio",
+                22
+              ],
+              [
+                "Risto Heinonen",
+                20
+              ],
+              [
+                "Olli Pesonen",
+                18
+              ],
+              [
+                "Heikki Sandberg",
+                17
+              ],
+              [
+                "Ville Tenhunen",
+                17
+              ],
+              [
+                "Mikko Halme",
+                15
+              ],
+              [
+                "Matti Kangaspunta",
+                14
+              ],
+              [
+                "Heidi Saarinen",
+                13
+              ],
+              [
+                "Erkki Purolinna",
+                9
+              ],
+              [
+                "Ismo Salmenoja",
+                8
+              ],
+              [
+                "Arto Karalahti",
+                6
+              ],
+              [
+                "Jukka Otranen",
+                6
+              ],
+              [
+                "Vesa Mantere",
+                3
+              ]
+            ],
+            "HCP": [
+              [
+                "Sebastian Söderholm",
+                36
+              ],
+              [
+                "Kimmo Hyvärinen",
+                35
+              ],
+              [
+                "Teemu Kajanmaa",
+                35
+              ],
+              [
+                "Heidi Saarinen",
+                35
+              ],
+              [
+                "Risto Heinonen",
+                34
+              ],
+              [
+                "Mikko Halme",
+                33
+              ],
+              [
+                "Anne Averio",
+                30
+              ],
+              [
+                "Matti Kangaspunta",
+                30
+              ],
+              [
+                "Erkki Purolinna",
+                29
+              ],
+              [
+                "Ville Tenhunen",
+                28
+              ],
+              [
+                "Tero Järvinen",
+                27
+              ],
+              [
+                "Arto Karalahti",
+                26
+              ],
+              [
+                "Olli Pesonen",
+                25
+              ],
+              [
+                "Heikki Sandberg",
+                23
+              ],
+              [
+                "Vesa Mantere",
+                21
+              ],
+              [
+                "Ismo Salmenoja",
+                20
+              ],
+              [
+                "Jukka Otranen",
+                17
+              ]
+            ]
+          }
+        },
+        {
           "id": 90992,
           "round": 1,
           "name": "PGT3 SM 1. krs"
