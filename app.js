@@ -6,6 +6,7 @@ const API = 'https://tournament-api.golfgamebook.com/api/1/site/tournament/';
 const SITE = 'https://tournament-site.golfgamebook.com/tournament/';
 const VIEWS = ['ranking', 'kilpailut', 'saannot', 'kisa'];
 const CATS = ['SCR', 'HCP'];
+const LABEL = { SCR: 'SCR', HCP: 'HCP PB' }; // HCP PB = tasoituksellinen pistebogey
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,7 +26,7 @@ const seasonEvents = () => (S().events || []).map(e => ({ cfg: e, ...(events[sea
 
 /* ---------- GameBook-tulosten muunto ---------- */
 // SCR: lyöntipeli, viiva = 2 × par + 2, sijat lyöntimäärän mukaan (sama tulos = jaettu sija)
-// HCP: tasoituksellinen tulos, sama tulos = jaettu sija
+// HCP PB: tasoituksellinen pistebogey, sama pistemäärä = jaettu sija
 // round (1, 2, …): monikierroksisen kilpailun yksittäinen kierros omana osakilpailunaan
 const evKey = e => (e.round ? `${e.id}-${e.round}` : String(e.id));
 function convert(d, cfg, members) {
@@ -54,7 +55,12 @@ function convert(d, cfg, members) {
   const gross = new Map(scratch.map(p => [clean(p.name), String(p.score)]));
   const lists = ['primary', 'secondary'].map(k => d[k]?.players || []).filter(l => l.length);
   const grossLike = l => l.filter(p => gross.get(clean(p.name)) === String(p.score)).length / l.length;
-  const hcpList = lists.sort((a, b) => grossLike(a) - grossLike(b))[0] || [];
+  // pistebogey: isompi on parempi; tasoituksellinen PB on yleensä suurempi kuin tasoitukseton PB
+  const isPoints = l => { const o = l.filter(p => /\d/.test(String(p.position))); return o.length > 1 && parseFloat(o[0].score) > parseFloat(o[o.length - 1].score); };
+  const top = l => parseFloat(l.find(p => /\d/.test(String(p.position)))?.score) || 0;
+  const cands = lists.filter(l => grossLike(l) < 0.5);
+  const pb = cands.filter(isPoints).sort((a, b) => top(b) - top(a));
+  const hcpList = pb[0] || cands[0] || lists[0] || [];
   const ordered = hcpList.filter(p => /\d/.test(String(p.position)));
   const higherWins = ordered.length > 1 && parseFloat(ordered[0].score) > parseFloat(ordered[ordered.length - 1].score);
   const hcp = [];
@@ -146,7 +152,7 @@ function rankTable(ci) {
 }
 function renderRanking() {
   $('#rkSeason').textContent = season;
-  $('#cats').innerHTML = CATS.map((n, i) => `<button type="button" data-cat="${i}" aria-pressed="${i === cat}">${n}</button>`).join('');
+  $('#cats').innerHTML = CATS.map((n, i) => `<button type="button" data-cat="${i}" aria-pressed="${i === cat}">${LABEL[n]}</button>`).join('');
   const n = ranking(cat).rows.length;
   $('#rkMeta').textContent = n ? `${n} pelaajaa` : '';
   $('#rkTable').innerHTML = rankTable(cat);
@@ -162,7 +168,7 @@ function renderEvents() {
   }).join('') : `<p class="mut">Kaudella ${esc(season)} ei ole vielä kilpailuja.</p>`;
 }
 function resultsTable(list, scr) {
-  return `<table><thead><tr><th>#</th><th>Pelaaja</th><th class="n">${scr ? 'Lyönnit' : 'Tulos'}</th><th class="n">Pist.</th></tr></thead><tbody>${list.map(r => `<tr><td class="pos">${r.tied ? 'T' : ''}${r.pos}.</td><td>${esc(r.name)}${r.lines?.length ? `<span class="lines">${esc(r.played)} + ${r.lines.length} ${r.lines.length > 1 ? 'viivaa' : 'viiva'} (${r.lines.map(x => 'par ' + esc(x) + ' = ' + pickup(+x)).join(', ')})</span>` : ''}</td><td class="n">${esc(r.score)}</td><td class="n tot">${fmt(r.pts)}</td></tr>`).join('')}</tbody></table>`;
+  return `<table><thead><tr><th>#</th><th>Pelaaja</th><th class="n">${scr ? 'Lyönnit' : 'PB'}</th><th class="n" title="Rankingpisteet">Rp</th></tr></thead><tbody>${list.map(r => `<tr><td class="pos">${r.tied ? 'T' : ''}${r.pos}.</td><td>${esc(r.name)}${r.lines?.length ? `<span class="lines">${esc(r.played)} + ${r.lines.length} ${r.lines.length > 1 ? 'viivaa' : 'viiva'} (${r.lines.map(x => 'par ' + esc(x) + ' = ' + pickup(+x)).join(', ')})</span>` : ''}</td><td class="n">${esc(r.score)}</td><td class="n tot">${fmt(r.pts)}</td></tr>`).join('')}</tbody></table>`;
 }
 function renderKisa(id) {
   const e = seasonEvents().find(x => evKey(x.cfg) === String(id));
@@ -171,13 +177,13 @@ function renderKisa(id) {
   if (!e.results) { $('#v-kisa').innerHTML = `<section class="kisahead"><h2>${esc(e.name || e.cfg.name || 'Kilpailu')}</h2><div class="sub">${e.error ? 'Tulosten haku epäonnistui. ' : 'Ladataan… '}${link}</div></section>`; return; }
   const pts = points(), per = CATS.map(n => ({ n, list: award(e.results[n], pts) }));
   $('#v-kisa').innerHTML = `<section class="kisahead"><h2>${esc(e.name)}</h2><div class="sub">${esc(fdate(e.date))}${e.course ? ' · ' + esc(e.course) : ''}${e.stale ? ' · tallennettu kopio' : ''} · ${link}</div>
-    <div class="kpis">${per.map(p => `<div class="kpi"><span>${p.n}-voittaja</span><b>${p.list[0] ? esc(p.list[0].name) : '–'}</b><span>${p.list[0] ? esc(p.list[0].score) + (p.n === 'SCR' ? ' lyöntiä' : ' p') : ''}</span></div>`).join('')}<div class="kpi"><span>Pelaajia</span><b>${per[0].list.length || per[1].list.length}</b></div></div></section>
-    <div class="grid">${per.map(p => `<div class="card"><h3>${p.n}<small>${p.n === 'SCR' ? 'lyöntipeli, viiva = 2 × par + 2' : 'tasoituksellinen'}</small></h3>${p.list.length ? resultsTable(p.list, p.n === 'SCR') : '<p class="mut">Ei tuloksia.</p>'}</div>`).join('')}</div>`;
+    <div class="kpis">${per.map(p => `<div class="kpi"><span>${LABEL[p.n]} -voittaja</span><b>${p.list[0] ? esc(p.list[0].name) : '–'}</b><span>${p.list[0] ? esc(p.list[0].score) + (p.n === 'SCR' ? ' lyöntiä' : ' pistettä') : ''}</span></div>`).join('')}<div class="kpi"><span>Pelaajia</span><b>${per[0].list.length || per[1].list.length}</b></div></div></section>
+    <div class="grid">${per.map(p => `<div class="card"><h3>${LABEL[p.n]}<small>${p.n === 'SCR' ? 'lyöntipeli, viiva = 2 × par + 2' : 'tasoituksellinen pistebogey'}</small></h3>${p.list.length ? resultsTable(p.list, p.n === 'SCR') : '<p class="mut">Ei tuloksia.</p>'}</div>`).join('')}</div>`;
 }
 function renderRules() {
   const p = points(), n = bestN();
   $('#rulesBox').innerHTML = `<h2>Säännöt – kausi ${esc(season)}</h2>
-    <p style="margin:10px 0 6px"><b>Sarjat:</b> SCR (lyöntipeli ilman tasoitusta) ja HCP (tasoituksellinen).</p>
+    <p style="margin:10px 0 6px"><b>Sarjat:</b> <b>SCR</b> (lyöntipeli ilman tasoitusta) ja <b>HCP PB</b> (tasoituksellinen pistebogey).</p>
     <ul style="padding-left:20px;margin:8px 0">
       <li>Jokaisesta osakilpailusta jaetaan rankingpisteitä sijoituksen mukaan. Voittaja saa <b>${fmt(p[0])} pistettä</b>, ja pisteitä saa ${p.length} parasta.</li>
       <li>Kauden <b>${n} parasta</b> osakilpailutulosta lasketaan yhteen.</li>
@@ -208,7 +214,7 @@ $('#cats').addEventListener('click', e => { const b = e.target.closest('button[d
 $('#refreshBtn').addEventListener('click', () => loadSeason(true));
 $('#copyBtn').addEventListener('click', async () => {
   const { rows } = ranking(cat);
-  const txt = `PGT ranking ${season} – ${CATS[cat]}\n` + rows.map(r => `${r.tie ? 'T' : ''}${r.rank}. ${r.name} ${fmt(r.total)}`).join('\n');
+  const txt = `PGT ranking ${season} – ${LABEL[CATS[cat]]}\n` + rows.map(r => `${r.tie ? 'T' : ''}${r.rank}. ${r.name} ${fmt(r.total)}`).join('\n');
   try { await navigator.clipboard.writeText(txt); toast('Ranking kopioitu'); } catch { toast('Kopiointi ei onnistunut'); }
 });
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 2400); }
