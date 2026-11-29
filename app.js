@@ -49,8 +49,14 @@ function convert(id, d, cfgName) {
   const lists = ['primary', 'secondary'].map(k => d[k]?.players || []).filter(l => l.length);
   const grossLike = l => l.filter(p => gross.get(clean(p.name)) === String(p.score)).length / l.length;
   const hcpList = lists.sort((a, b) => grossLike(a) - grossLike(b))[0] || [];
-  const hcp = hcpList.map(p => ({ name: clean(p.name), pos: parseInt(String(p.position).replace(/\D/g, ''), 10), score: p.score }))
-    .filter(r => r.pos > 0);
+  const hcp = hcpList.map(p => ({ name: clean(p.name), pos: parseInt(String(p.position).replace(/\D/g, ''), 10), score: p.score, n: parseFloat(p.score) }))
+    .filter(r => r.pos > 0 && Number.isFinite(r.n));
+  // sama tulos = jaettu sija (pisteet jaetaan award-funktiossa). Suunta GameBookin järjestyksestä:
+  // pistebogeyssa isompi on parempi, nettolyöntipelissä pienempi.
+  const ordered = [...hcp].sort((a, b) => a.pos - b.pos);
+  const higherWins = ordered.length > 1 && ordered[0].n > ordered[ordered.length - 1].n;
+  const newPos = hcp.map(r => 1 + hcp.filter(x => (higherWins ? x.n > r.n : x.n < r.n)).length);
+  hcp.forEach((r, i) => { r.pos = newPos[i]; delete r.n; });
   return { id, name: cfgName || d.name, date: rounds[0]?.startTime || '', course: [rounds[0]?.clubName, rounds[0]?.courseName].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' – '), results: { SCR: scr, HCP: hcp } };
 }
 
@@ -124,10 +130,10 @@ function renderRules() {
   $('#rulesBox').innerHTML = `<h3 style="margin-bottom:12px">Rankingin säännöt – kausi ${esc(season)}</h3>
     <p>Rankingissa on kaksi sarjaa: <b>SCR</b> (lyöntipeli ilman tasoitusta) ja <b>HCP</b> (tasoituksellinen). Jokaisesta osakilpailusta jaetaan rankingpisteitä sijoituksen mukaan: voittaja saa <b>${fmt(p[0])} pistettä</b>, ja pisteitä saa ${p.length} parasta.</p>
     <p>Kauden <b>${n} parasta</b> osakilpailutulosta lasketaan yhteen.</p>
-    <p><b>Tasatulokset:</b> samalle sijalle tulleet jakavat sijojen pisteet tasan. Esimerkiksi kahden pelaajan jakaessa 1. sijan kumpikin saa (${fmt(p[0])} + ${fmt(p[1] || 0)}) / 2 = ${fmt((p[0] + (p[1] || 0)) / 2)} pistettä.</p>
+    <p><b>Tasatulokset:</b> samalla tuloksella olevat pelaajat jakavat sijan, ja sijojen pisteet lasketaan yhteen ja jaetaan tasan. Esimerkiksi kahden pelaajan jakaessa 1. sijan kumpikin saa (${fmt(p[0])} + ${fmt(p[1] || 0)}) / 2 = ${fmt((p[0] + (p[1] || 0)) / 2)} pistettä.</p>
     <p><b>Viivat SCR-sarjassa:</b> viivan vetänyt pelaaja saa myös scratch-rankingpisteet. Viiva lasketaan 2 × par + 2 lyönniksi:</p>
     <div class="pick"><span>Par 3 = 8</span><span>Par 4 = 10</span><span>Par 5 = 12</span></div>
-    <p style="margin-top:12px">SCR-sijoitukset ratkaistaan lyöntimäärän perusteella, HCP-sijoitukset GameBookin tuloslistan mukaan.</p>
+    <p style="margin-top:12px">SCR-sijoitukset ratkaistaan lyöntimäärän ja HCP-sijoitukset tasoituksellisen tuloksen perusteella. Samalla tuloksella olevat pelaajat jakavat sijan molemmissa sarjoissa.</p>
     <p><b>Tasapisteet rankingissa:</b> edelle menee pelaaja, jolla on enemmän voittoja, sitten paremmat yksittäiset tulokset.</p>
     ${S().rulesText ? `<p style="white-space:pre-line">${esc(S().rulesText)}</p>` : ''}`;
   $('#ptable').innerHTML = p.map((v, i) => `<span><em>${i + 1}.</em> ${esc(fmt(v))}</span>`).join('');
