@@ -44,7 +44,8 @@
           "id": 93256,
           "name": "PGT 2026 Finaali"
         }
-      ]
+      ],
+      "plannedEvents": 5
     },
     "2027": {
       "cats": [
@@ -85,7 +86,8 @@
       ],
       "bestN": 4,
       "rulesText": "Kaudella on 5 osakilpailua, joista pelaajan 4 parasta tulosta lasketaan rankingiin.",
-      "events": []
+      "events": [],
+      "plannedEvents": 5
     }
   }
 }

@@ -6,6 +6,8 @@ Static PWA on GitHub Pages (same model as the Silver Games app): no backend, no 
 - SCR is computed from hole strokes in the `scratch` list: a pickup (empty/"-" stroke) counts 2 × par + 2; positions by total strokes, equal totals share the position.
 - HCP uses the primary/secondary list whose scores are not gross scores; positions are recomputed from the score (equal scores share the position; direction taken from GameBook's order).
 - Points: config `points` table, ties average the shared positions' points, best `bestN` results count.
+- `plannedEvents` in config = number of competitions in the season (hero shows played / planned).
+- Layout copies the SilverGameBook app (green hero + framed photo, gold figure, pill tabs, .kisa list).
 - Shared password: SHA-256 hash in `app.js` (`PASS`).
 - Bump `CACHE` in `sw.js` and `app.js?v=` in `index.html` on every release.
 - UI text is Finnish. Never use real player names (e.g. from other tours) as examples; use Matti Meikäläinen etc.

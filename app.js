@@ -4,7 +4,7 @@
 const PASS = 'e0fc930d797ae3dc31b10f7d507e93f5de6de7f84fbf052ca7b98809a0a596b1';
 const API = 'https://tournament-api.golfgamebook.com/api/1/site/tournament/';
 const SITE = 'https://tournament-site.golfgamebook.com/tournament/';
-const VIEWS = ['etusivu', 'saannot', 'kilpailut', 'ranking'];
+const VIEWS = ['ranking', 'kilpailut', 'saannot', 'kisa'];
 const CATS = ['SCR', 'HCP'];
 
 const $ = s => document.querySelector(s);
@@ -113,61 +113,76 @@ async function loadSeason(force) {
 }
 
 /* ---------- näkymät ---------- */
-function renderSeason() {
+const dm = d => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || ''); return m ? { d: `${+m[3]}.${+m[2]}.`, y: m[1] } : { d: '–', y: '' }; };
+function renderHero() {
   $('#season').innerHTML = Object.keys(config.seasons).sort().reverse().map(y => `<option${y === season ? ' selected' : ''}>${esc(y)}</option>`).join('');
+  const evs = seasonEvents(), played = evs.filter(e => e.results).length, planned = Number(S().plannedEvents) || evs.length;
+  $('#big').textContent = `${played} / ${planned}`;
+  $('#bigl').textContent = loading ? 'Haetaan tuloksia GameBookista…' : `osakilpailua pelattu · ${bestN()} parasta lasketaan`;
 }
-function renderHome() {
+function rankTable(ci) {
+  const { rows } = ranking(ci), all = seasonEvents().filter(e => e.results);
+  if (!rows.length) return `<p class="mut">${loading ? 'Ladataan…' : `Kaudelle ${esc(season)} ei ole vielä tuloksia.`}</p>`;
+  return `<table class="rk"><thead><tr><th>#</th><th>Pelaaja</th><th class="n">Yht.</th>${all.map(e => `<th class="ev" title="${esc(e.name)}">${esc(e.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td class="pos">${r.tie ? 'T' : ''}${r.rank}.</td><td class="nm">${esc(r.name)}</td><td class="n tot">${fmt(r.total)}</td>${all.map(e => { const x = r.res[e.id]; return x ? `<td class="ev${x.on ? '' : ' off'}">${fmt(x.pts)}<small>${x.tied ? 'T' : ''}${x.pos}.</small></td>` : '<td class="ev mut">–</td>'; }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function renderRanking() {
+  $('#rkSeason').textContent = season;
+  $('#cats').innerHTML = CATS.map((n, i) => `<button type="button" data-cat="${i}" aria-pressed="${i === cat}">${n}</button>`).join('');
+  const n = ranking(cat).rows.length;
+  $('#rkMeta').textContent = n ? `${n} pelaajaa` : '';
+  $('#rkTable').innerHTML = rankTable(cat);
+}
+function renderEvents() {
   const evs = seasonEvents();
-  $('#tileEvents').textContent = evs.length ? `${evs.length} ${evs.length === 1 ? 'kilpailu' : 'kilpailua'} kaudella ${season}` : `Kausi ${season}`;
-  const any = evs.some(e => e.results);
-  $('#leaders').innerHTML = any ? CATS.map((n, i) => {
-    const top = ranking(i).rows.slice(0, 3);
-    return `<div class="card"><h3>Kärki – ${n}</h3><table><tbody>${top.map(r => `<tr><td style="width:3em;color:var(--red);font-weight:600">${r.tie ? 'T' : ''}${r.rank}.</td><td>${esc(r.name)}</td><td class="num"><b>${fmt(r.total)}</b></td></tr>`).join('')}</tbody></table></div>`;
-  }).join('') : '';
+  $('#evSeason').textContent = season;
+  $('#evCount').textContent = evs.length ? `${evs.length} kpl` : '';
+  $('#evList').innerHTML = evs.length ? evs.map(e => {
+    const t = dm(e.date);
+    const sub = e.results ? esc(e.course || '') : (e.error ? 'Tulosten haku epäonnistui' : 'Ladataan…');
+    return `<div class="kisa"><div class="d">${esc(t.d)}<small>${esc(t.y)}</small></div><div><b>${esc(e.name || e.cfg.name || 'Kilpailu')}</b><span class="mut">${sub}</span></div><a class="btn" href="#kisa-${encodeURIComponent(e.cfg.id)}">Avaa</a></div>`;
+  }).join('') : `<p class="mut">Kaudella ${esc(season)} ei ole vielä kilpailuja.</p>`;
+}
+function resultsTable(list, scr) {
+  return `<table><thead><tr><th>#</th><th>Pelaaja</th><th class="n">${scr ? 'Lyönnit' : 'Tulos'}</th><th class="n">Pist.</th></tr></thead><tbody>${list.map(r => `<tr><td class="pos">${r.tied ? 'T' : ''}${r.pos}.</td><td>${esc(r.name)}${r.lines?.length ? `<span class="lines">${esc(r.played)} + ${r.lines.length} ${r.lines.length > 1 ? 'viivaa' : 'viiva'} (${r.lines.map(x => 'par ' + esc(x) + ' = ' + pickup(+x)).join(', ')})</span>` : ''}</td><td class="n">${esc(r.score)}</td><td class="n tot">${fmt(r.pts)}</td></tr>`).join('')}</tbody></table>`;
+}
+function renderKisa(id) {
+  const e = seasonEvents().find(x => String(x.cfg.id) === String(id)) || Object.values(config.seasons).flatMap(s => s.events || []).map(c => ({ cfg: c, ...(events[c.id] || {}) })).find(x => String(x.cfg.id) === String(id));
+  if (!e) { $('#v-kisa').innerHTML = '<div class="card mut">Kilpailua ei löytynyt.</div>'; return; }
+  const link = `<a href="${SITE}${encodeURIComponent(e.cfg.id)}" target="_blank" rel="noopener">Tulokset GameBookissa</a>`;
+  if (!e.results) { $('#v-kisa').innerHTML = `<section class="kisahead"><h2>${esc(e.name || e.cfg.name || 'Kilpailu')}</h2><div class="sub">${e.error ? 'Tulosten haku epäonnistui. ' : 'Ladataan… '}${link}</div></section>`; return; }
+  const pts = points(), per = CATS.map(n => ({ n, list: award(e.results[n], pts) }));
+  $('#v-kisa').innerHTML = `<section class="kisahead"><h2>${esc(e.name)}</h2><div class="sub">${esc(fdate(e.date))}${e.course ? ' · ' + esc(e.course) : ''}${e.stale ? ' · tallennettu kopio' : ''} · ${link}</div>
+    <div class="kpis">${per.map(p => `<div class="kpi"><span>${p.n}-voittaja</span><b>${p.list[0] ? esc(p.list[0].name) : '–'}</b><span>${p.list[0] ? esc(p.list[0].score) + (p.n === 'SCR' ? ' lyöntiä' : ' p') : ''}</span></div>`).join('')}<div class="kpi"><span>Pelaajia</span><b>${per[0].list.length || per[1].list.length}</b></div></div></section>
+    <div class="grid">${per.map(p => `<div class="card"><h3>${p.n}<small>${p.n === 'SCR' ? 'lyöntipeli, viiva = 2 × par + 2' : 'tasoituksellinen'}</small></h3>${p.list.length ? resultsTable(p.list, p.n === 'SCR') : '<p class="mut">Ei tuloksia.</p>'}</div>`).join('')}</div>`;
 }
 function renderRules() {
   const p = points(), n = bestN();
-  $('#rulesBox').innerHTML = `<h3 style="margin-bottom:12px">Rankingin säännöt – kausi ${esc(season)}</h3>
-    <p>Rankingissa on kaksi sarjaa: <b>SCR</b> (lyöntipeli ilman tasoitusta) ja <b>HCP</b> (tasoituksellinen). Jokaisesta osakilpailusta jaetaan rankingpisteitä sijoituksen mukaan: voittaja saa <b>${fmt(p[0])} pistettä</b>, ja pisteitä saa ${p.length} parasta.</p>
-    <p>Kauden <b>${n} parasta</b> osakilpailutulosta lasketaan yhteen.</p>
-    <p><b>Tasatulokset:</b> samalla tuloksella olevat pelaajat jakavat sijan, ja sijojen pisteet lasketaan yhteen ja jaetaan tasan. Esimerkiksi kahden pelaajan jakaessa 1. sijan kumpikin saa (${fmt(p[0])} + ${fmt(p[1] || 0)}) / 2 = ${fmt((p[0] + (p[1] || 0)) / 2)} pistettä.</p>
-    <p><b>Viivat SCR-sarjassa:</b> viivan vetänyt pelaaja saa myös scratch-rankingpisteet. Viiva lasketaan 2 × par + 2 lyönniksi:</p>
-    <div class="pick"><span>Par 3 = 8</span><span>Par 4 = 10</span><span>Par 5 = 12</span></div>
-    <p style="margin-top:12px">SCR-sijoitukset ratkaistaan lyöntimäärän ja HCP-sijoitukset tasoituksellisen tuloksen perusteella. Samalla tuloksella olevat pelaajat jakavat sijan molemmissa sarjoissa.</p>
-    <p><b>Tasapisteet rankingissa:</b> edelle menee pelaaja, jolla on enemmän voittoja, sitten paremmat yksittäiset tulokset.</p>
-    ${S().rulesText ? `<p style="white-space:pre-line">${esc(S().rulesText)}</p>` : ''}`;
+  $('#rulesBox').innerHTML = `<h2>Säännöt – kausi ${esc(season)}</h2>
+    <p style="margin:10px 0 6px"><b>Sarjat:</b> SCR (lyöntipeli ilman tasoitusta) ja HCP (tasoituksellinen).</p>
+    <ul style="padding-left:20px;margin:8px 0">
+      <li>Jokaisesta osakilpailusta jaetaan rankingpisteitä sijoituksen mukaan. Voittaja saa <b>${fmt(p[0])} pistettä</b>, ja pisteitä saa ${p.length} parasta.</li>
+      <li>Kauden <b>${n} parasta</b> osakilpailutulosta lasketaan yhteen.</li>
+      <li><b>Tasatulokset:</b> samalla tuloksella olevat pelaajat jakavat sijan, ja sijojen pisteet lasketaan yhteen ja jaetaan tasan. Esim. kaksi pelaajaa jaetulla 1. sijalla: (${fmt(p[0])} + ${fmt(p[1] || 0)}) / 2 = ${fmt((p[0] + (p[1] || 0)) / 2)} p kummallekin.</li>
+      <li><b>Viiva SCR-sarjassa:</b> viivan vetänyt pelaaja saa myös scratch-rankingpisteet. Viiva lasketaan 2 × par + 2 lyönniksi.</li>
+      <li><b>Tasapisteet rankingissa:</b> edelle menee pelaaja, jolla on enemmän voittoja, sitten paremmat yksittäiset tulokset.</li>
+    </ul>
+    <div class="pk"><span>Par 3 = 8</span><span>Par 4 = 10</span><span>Par 5 = 12</span></div>
+    ${S().rulesText ? `<div class="note" style="white-space:pre-line">${esc(S().rulesText)}</div>` : ''}`;
   $('#ptable').innerHTML = p.map((v, i) => `<span><em>${i + 1}.</em> ${esc(fmt(v))}</span>`).join('');
 }
-function resultsTable(list, scr) {
-  return `<table class="stack"><thead><tr><th>Sija</th><th>Pelaaja</th><th class="num">${scr ? 'Lyönnit' : 'Tulos'}</th><th class="num">Rankingpisteet</th></tr></thead><tbody>${list.map(r => `<tr><td>${r.tied ? 'T' : ''}${r.pos}</td><td>${esc(r.name)}</td><td class="num">${esc(r.score)}${r.lines?.length ? `<small style="display:block" class="note">${esc(r.played)} + ${r.lines.length} ${r.lines.length > 1 ? 'viivaa' : 'viiva'} (${r.lines.map(x => 'par ' + esc(x) + ' = ' + pickup(+x)).join(', ')})</small>` : ''}</td><td class="num">${fmt(r.pts)}</td></tr>`).join('')}</tbody></table>`;
-}
-function renderEvents() {
-  const evs = seasonEvents(), pts = points();
-  if (!evs.length) { $('#evList').innerHTML = `<div class="empty">Kaudella ${esc(season)} ei ole vielä kilpailuja.</div>`; return; }
-  $('#evList').innerHTML = evs.map(e => {
-    const link = `<p><a href="${SITE}${encodeURIComponent(e.cfg.id)}" target="_blank" rel="noopener">Tulokset GameBookissa</a>${e.course ? ' · ' + esc(e.course) : ''}</p>`;
-    if (!e.results) return `<details><summary><b>${esc(e.name || e.cfg.name || 'Kilpailu')}</b><span class="note">${e.error ? 'Tulosten haku epäonnistui' : 'Ladataan…'}</span></summary><div style="padding:0 4px 16px">${link}</div></details>`;
-    const per = CATS.map(n => ({ n, list: award(e.results[n], pts) }));
-    return `<details><summary><b>${esc(e.name)}</b><span class="note">${esc(fdate(e.date))}${e.stale ? ' · tallennettu kopio' : ''}</span>${per.map(p => p.list.length ? `<span class="tag">${p.n}: ${esc(p.list[0].name)} · ${p.list.length} pel.</span>` : '').join(' ')}</summary><div style="padding:0 4px 16px">${link}<div class="grid">${per.map(p => `<div><h3 style="margin:10px 0 4px">${p.n}</h3>${p.list.length ? resultsTable(p.list, p.n === 'SCR') : '<p class="note">Ei tuloksia.</p>'}</div>`).join('')}</div></div></details>`;
-  }).join('');
-}
-function renderRanking() {
-  $('#cats').innerHTML = CATS.map((n, i) => `<button type="button" data-cat="${i}" aria-pressed="${i === cat}">${n}</button>`).join('');
-  const { rows, evs } = ranking(cat), all = seasonEvents();
-  $('#metaTxt').textContent = loading ? 'Haetaan tuloksia GameBookista…' : `Kausi ${season} · ${CATS[cat]} · ${evs.length} kilpailua · ${rows.length} pelaajaa · ${bestN()} parasta lasketaan`;
-  if (!rows.length) { $('#lbWrap').innerHTML = `<div class="empty">${loading ? 'Ladataan…' : `Kaudelle ${esc(season)} ei ole vielä tuloksia.`}</div>`; return; }
-  $('#lbWrap').innerHTML = `<table class="lb"><thead><tr><th>Sija</th><th>Pelaaja</th><th class="num">Pisteet</th>${all.map(e => `<th class="ev" title="${esc(e.name)}">${esc(e.name || e.cfg.name)}<small>${esc(fdate(e.date))}</small></th>`).join('')}<th class="num">Kisat</th></tr></thead><tbody>${rows.map(r => `<tr><td class="pos">${r.tie ? 'T' : ''}${r.rank}</td><td class="nm">${esc(r.name)}</td><td class="tot">${fmt(r.total)}</td>${all.map(e => { const x = r.res[e.id]; return x ? `<td class="ev ${x.on ? 'on' : 'off'}">${fmt(x.pts)}<small>${x.tied ? 'T' : ''}${x.pos}.</small></td>` : '<td class="ev none">–</td>'; }).join('')}<td class="num">${r.n}</td></tr>`).join('')}</tbody></table>`;
-}
 function show() {
-  const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'etusivu';
-  VIEWS.forEach(x => { $('#v-' + x).hidden = x !== v; });
-  $('#app').dataset.view = v;
-  document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v));
+  const h = decodeURIComponent(location.hash.slice(1));
+  const kisa = /^kisa-(.+)$/.exec(h);
+  const v = kisa ? 'kisa' : (VIEWS.includes(h) ? h : 'ranking');
+  VIEWS.forEach(x => $('#v-' + x).classList.toggle('hide', x !== v));
+  document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === (v === 'kisa' ? 'kilpailut' : v)));
+  $('#back').classList.toggle('hide', v !== 'kisa');
+  if (kisa) renderKisa(kisa[1]);
 }
-function render() { renderSeason(); renderHome(); renderRules(); renderEvents(); renderRanking(); show(); }
+function render() { renderHero(); renderRanking(); renderEvents(); renderRules(); show(); }
 
 /* ---------- tapahtumat ---------- */
-window.addEventListener('hashchange', () => { show(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { show(); if (location.hash.startsWith('#kisa-')) window.scrollTo(0, 0); });
 $('#season').addEventListener('change', e => { season = e.target.value; store.set('pgt-season', season); loadSeason(); });
 $('#cats').addEventListener('click', e => { const b = e.target.closest('button[data-cat]'); if (b) { cat = +b.dataset.cat; renderRanking(); } });
 $('#refreshBtn').addEventListener('click', () => loadSeason(true));
@@ -181,7 +196,7 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('s
 /* ---------- salasana ja käynnistys ---------- */
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 async function boot() {
-  $('#gate').hidden = true; $('#app').hidden = false;
+  $('#gate').classList.add('hide'); $('#app').classList.remove('hide');
   try { config = await (await fetch('config.json', { cache: 'no-store' })).json(); store.set('pgt-config', JSON.stringify(config)); }
   catch { const c = store.get('pgt-config'); if (c) config = JSON.parse(c); }
   const ys = Object.keys(config.seasons || {}).sort();
@@ -196,7 +211,7 @@ $('#gateForm').addEventListener('submit', async e => {
   else { $('#gateMsg').textContent = 'Väärä salasana.'; $('#pw').select(); }
 });
 $('#logout').addEventListener('click', e => { e.preventDefault(); store.set('pgt-pass', ''); location.reload(); });
-if (store.get('pgt-pass') === PASS) boot(); else { $('#gate').hidden = false; $('#pw').focus(); }
+if (store.get('pgt-pass') === PASS) boot(); else { $('#gate').classList.remove('hide'); $('#pw').focus(); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // kun uusi versio ottaa ohjat, ladataan sivu kerran uudelleen, jotta päivitys näkyy heti
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;

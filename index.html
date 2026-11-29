@@ -2,202 +2,166 @@
 <html lang="fi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PGT ranking</title>
-<meta name="theme-color" content="#0f4a34">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17492c">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PGT">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preload" as="image" href="bg.jpg" media="(min-width:701px)">
-<link rel="preload" as="image" href="bg-800.jpg" media="(max-width:700px)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef2ec,#08130f);--board:light-dark(#ffffff,#10201a);--ink:light-dark(#11201a,#e6eee8);--mut:light-dark(#5d6d64,#93a59a);--line:light-dark(#dbe3dc,#22362d);--green:#0f4a34;--green2:light-dark(#e3efe6,#173528);--red:light-dark(#c42032,#ff6b74);--on:#ffffff}
+/* Sama ulkoasu kuin SilverGameBookissa: vihreä yläosa kuvalla, keltainen tunnusluku, valkoiset kortit, pyöreät välilehdet. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f3f5ef,#0f1a13);--ink:light-dark(#14221a,#e8efe8);--mut:light-dark(#5a6a5f,#9fb0a4);
+ --card:light-dark(#ffffff,#16241b);--line:light-dark(#dfe5da,#26392c);
+ --g:light-dark(#1d6b3e,#4cc27c);--gdeep:#17492c;--gold:#f2c230;--red:#d8432f;--chip:light-dark(#e8f2ea,#1c3324)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto;width:100%}
-.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
-h1,h2,h3{font-family:"Barlow Condensed",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
-h1{font-size:clamp(32px,5vw,52px)}h2{font-size:30px;margin-bottom:14px}h3{font-size:21px}
-a{color:inherit}
-header{background:var(--green);color:var(--on);padding-bottom:0}
-header .top{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;justify-content:space-between}
-header .brand{text-decoration:none}
-header p{margin:4px 0 0;opacity:.85}
-nav{display:flex;gap:4px;margin-top:20px;flex-wrap:wrap}
-nav a{color:var(--on);text-decoration:none;padding:10px 16px;border-radius:8px 8px 0 0;font-weight:600;opacity:.8;min-height:44px;display:flex;align-items:center}
-nav a[aria-current]{background:var(--bg);color:var(--ink);opacity:1}
-.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-select,input,textarea,button{font:inherit;font-size:16px;color:inherit}
-select,input,textarea{background:var(--board);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px}
-header select{border-color:transparent}
-textarea{width:100%;min-height:180px;font:15px/1.45 ui-monospace,Menlo,monospace;resize:vertical}
-button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--board);cursor:pointer;font-weight:600}
-button.pri{background:var(--green);color:var(--on);border-color:var(--green)}
-button.del{color:var(--red)}
-button:disabled{opacity:.6;cursor:default}
-:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
-.seg{display:inline-flex;background:var(--green2);border-radius:10px;padding:4px}
-.seg button{border:0;background:none;min-width:80px}
-.seg button[aria-pressed=true]{background:var(--green);color:var(--on)}
-/* etusivu */
-.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px}
-.tile{display:flex;flex-direction:column;justify-content:space-between;gap:28px;min-height:210px;padding:26px;border-radius:16px;text-decoration:none;background:var(--board);border:1px solid var(--line);box-shadow:0 10px 30px -22px rgba(0,0,0,.6);transition:transform .15s}
-.tile:hover{transform:translateY(-2px)}
-.tile b{font:700 clamp(28px,3vw,36px)/1.05 "Barlow Condensed",sans-serif}
-.tile span{color:var(--mut)}
-.tile svg{width:56px;height:56px}
-.tile.main{background:var(--green);color:var(--on);border-color:var(--green)}
-.tile.main span{color:#cfe3d6}
-.leaders{margin-top:28px}
-/* taulut */
-.board{background:var(--board);border:6px solid var(--green);border-radius:14px;box-shadow:0 10px 30px -18px rgba(0,0,0,.5)}
-.meta{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--mut)}
-table{border-collapse:collapse;width:100%}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-th{font:600 13px/1.2 Barlow,sans-serif;color:var(--mut)}
-.lb td{font-family:"Barlow Condensed",sans-serif;font-size:19px}
-.lb .pos{width:3.2em;color:var(--mut);font-weight:600}
-.lb tr:nth-child(-n+3) .pos,.lb tr:nth-child(-n+3) .tot{color:var(--red)}
-.lb .nm{font-weight:600;white-space:nowrap;position:sticky;left:0;background:var(--board)}
-.lb .tot{font-weight:700;font-size:22px;text-align:right;white-space:nowrap}
-.ev{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-th.ev{max-width:110px;overflow:hidden;text-overflow:ellipsis}
-.ev small{display:block;font:500 12px Barlow,sans-serif;color:var(--mut)}
-.ev.off{color:var(--mut);opacity:.6;font-weight:400}
-.ev.on{font-weight:700}
-.ev.none{color:var(--line)}
-.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.empty{padding:40px 20px;text-align:center;color:var(--mut)}
-.note{color:var(--mut);font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
-.card{background:var(--board);border:1px solid var(--line);border-radius:12px;padding:20px}
-.card p{max-width:70ch}
-label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-.card input{width:100%}
-.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 160px}
-.ptable{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
-.ptable span{background:var(--green2);border-radius:6px;padding:6px 10px;font:600 17px "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;white-space:nowrap}
-.ptable em{font-style:normal;color:var(--mut);font-weight:500}
-.rules p{margin:0 0 12px}
-.pick{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
-.pick span{border:2px solid var(--green);border-radius:10px;padding:8px 14px;font:600 18px "Barlow Condensed",sans-serif}
-.evlist details{border-bottom:1px solid var(--line)}
-.evlist summary{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;padding:14px 4px;cursor:pointer;min-height:44px}
-.evlist summary b{font:700 21px "Barlow Condensed",sans-serif}
-.tag{font-size:12px;background:var(--green2);border-radius:999px;padding:1px 8px;white-space:nowrap}
-.new{color:var(--red);font-size:12px;font-weight:600}
-.stack td:nth-child(2){white-space:nowrap}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.05;margin:0}
+a{color:var(--g)}
+.hero{background:var(--gdeep);color:#f4f8ef;padding:calc(clamp(20px,4vw,44px) + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 0 max(5vw,16px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:end}
+.back{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;margin-bottom:12px;border-radius:999px;background:rgba(255,255,255,.14);color:#f4f8ef;font-weight:700;text-decoration:none}
+.back:hover{background:rgba(255,255,255,.24)}
+.hero h1{font-size:clamp(30px,5vw,48px);text-wrap:balance;margin-bottom:14px}
+.season{display:inline-flex;align-items:center;gap:8px;margin-bottom:18px;padding:4px 6px 4px 12px;border-radius:12px;background:rgba(255,255,255,.12);font-size:14px}
+.season select{width:auto;min-height:34px;padding:2px 8px;border:0;border-radius:8px;background:rgba(255,255,255,.16);color:var(--gold);font:800 17px Archivo,sans-serif}
+.season select option{color:#14221a}
+.big{font-family:Archivo;font-weight:800;font-size:clamp(40px,7vw,64px);color:var(--gold);line-height:1;white-space:nowrap}
+.bigl{font-size:15px;opacity:.9;margin:6px 0 18px}
+.heroimg{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;display:block;border-radius:12px 12px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+.wrap{max-width:1000px;margin:0 auto;padding:16px max(3vw,12px) calc(48px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.grid .card{margin:0}
+select{font:16px "Public Sans",sans-serif;color:inherit}
+input{font:16px "Public Sans",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+button{font:700 15px "Public Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--g);color:#fff;cursor:pointer}
+a.btn{display:inline-flex;align-items:center;font:700 15px "Public Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;background:var(--g);color:#fff;text-decoration:none}
+button.sec{background:transparent;color:var(--g);border:1px solid var(--g)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mut{color:var(--mut);font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0;position:sticky;top:0;background:var(--bg);z-index:2}
+.tabs a{flex:none;text-decoration:none;color:var(--ink);font-weight:700;padding:10px 16px;border-radius:999px;background:var(--chip)}
+.tabs a.on{background:var(--g);color:#fff}
+.seg{display:flex;gap:6px}
+.seg button{background:var(--chip);color:var(--ink);border-radius:999px;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--g);color:#fff}
+h2{font-size:22px;margin-bottom:8px}
+h3{font-size:18px;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+h3 small{font:600 14px "Public Sans";color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.n{text-align:right;white-space:nowrap}
+.pos{width:2.6em;color:var(--mut)}
+.tot{font-weight:700;color:var(--g)}
+.nm{white-space:nowrap}
+.scroll{overflow-x:auto}
+.rk td.ev{text-align:right;white-space:nowrap;font-size:14px}
+.rk td.ev.off{color:var(--mut);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 50%,transparent)}
+.rk td.ev small{display:block;font-size:11px;color:var(--mut);text-decoration:none}
+.rk th.ev{text-align:right;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.rk tr:nth-child(-n+3) .pos{color:var(--g);font-weight:700}
+.kisa{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.kisa:last-child{border:0}
+.kisa .d{font:800 15px Archivo;color:var(--g);line-height:1.15}
+.kisa .d small{display:block;font:600 12px "Public Sans";color:var(--mut)}
+.kisa b{display:block}
+.kisahead{background:var(--gdeep);color:#f4f8ef;border-radius:12px;padding:16px;margin:14px 0}
+.kisahead h2{font-size:24px;margin:0 0 2px}
+.kisahead .sub{opacity:.85;font-size:14px}
+.kisahead a{color:var(--gold)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0 0}
+.kpi{background:rgba(255,255,255,.1);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font:800 20px Archivo;color:var(--gold)}
+.kpi span{font-size:13px;opacity:.85}
+.note{background:var(--chip);border-radius:10px;padding:10px 12px;margin-top:10px}
+.pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.pts span{background:var(--chip);border-radius:8px;padding:6px 10px;display:flex;justify-content:space-between;font-weight:700;font-variant-numeric:tabular-nums}
+.pts em{font-style:normal;color:var(--mut);font-weight:600}
+.pk{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pk span{background:var(--gold);color:#14221a;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
+.lines{display:block;font-size:12px;color:var(--mut)}
+.hide{display:none!important}
+.gate{position:fixed;inset:0;z-index:10;background:var(--gdeep);color:#f4f8ef;display:grid;place-items:center;padding:24px;overflow:auto}
+.gate form{width:min(420px,100%);display:grid;gap:12px;text-align:center}
+.gate h2{font-size:30px}
+.gate input{background:#fff;color:#14221a;text-align:center}
+.gate button{background:var(--gold);color:#14221a}
+.gate .err{color:#ffb4a8;font-weight:600}
+.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:24px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
-footer{margin-top:auto;color:var(--mut);font-size:14px}
-footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media(prefers-reduced-motion:reduce){.toast,.tile{transition:none}}
-#gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;background:linear-gradient(rgba(6,28,20,.25),rgba(6,28,20,.6)),url(bg.jpg) center/cover no-repeat,#0f4a34}
-.gatebox{background:color-mix(in srgb,var(--board) 92%,transparent);backdrop-filter:blur(6px);box-shadow:0 20px 50px -20px rgba(0,0,0,.7)}
-header{background:linear-gradient(90deg,rgba(15,74,52,.96) 0%,rgba(15,74,52,.82) 40%,rgba(15,74,52,.35) 100%),url(bg.jpg) center 30%/cover no-repeat;background-color:var(--green)}
-header h1,header p{text-shadow:0 2px 12px rgba(0,0,0,.45)}
-#app[data-view=etusivu] header .top{min-height:clamp(180px,26vw,320px)}
-@media(max-width:700px){#gate{background:linear-gradient(rgba(6,28,20,.2),rgba(6,28,20,.55)),url(bg-800.jpg) 38% center/cover no-repeat,#0f4a34}header{background:linear-gradient(rgba(15,74,52,.9),rgba(15,74,52,.72)),url(bg-800.jpg) center/cover no-repeat,#0f4a34}}
-.gatebox{width:min(100%,380px);text-align:center}.gatebox h1{font-size:34px;margin:10px 0 4px}.gatebox label{text-align:left}
-#app{min-height:100vh;display:flex;flex-direction:column}
-[hidden]{display:none!important}
-@media(max-width:600px){table{font-size:13px}.lb td{font-size:17px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.tile{min-height:150px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.heroimg{max-width:560px;margin:0 auto}}
+@media(max-width:600px){table{font-size:14px}}
 </style>
 </head>
 <body>
-<div id="gate" hidden>
-  <form class="card gatebox" id="gateForm">
-    <img src="icon.svg" alt="" width="64" height="64">
+<div id="gate" class="gate hide"><form id="gateForm">
+  <img src="bg-800.jpg" width="800" height="533" alt="PolG-golfporukka syksyisellä golfkentällä" style="width:100%;height:auto;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35)">
+  <h2>PGT – Poliisi Golf Tour</h2>
+  <p style="margin:0;opacity:.85">PGT-ranking on tarkoitettu Policy Golf ry:n pelaajille. Kirjoita yhteinen salasana.</p>
+  <input id="pw" type="password" autocomplete="current-password" aria-label="Salasana" placeholder="Salasana">
+  <button type="submit">Avaa</button>
+  <div id="gateMsg" class="err" role="alert"></div>
+</form></div>
+
+<div id="app" class="hide">
+<header class="hero">
+  <div>
+    <a id="back" class="back hide" href="#kilpailut">← Osakilpailut</a>
     <h1>PGT – Poliisi Golf Tour</h1>
-    <p class="note">Policy Golf ry:n kilpailut ja ranking</p>
-    <label for="pw">Salasana</label><input id="pw" type="password" autocomplete="current-password" required>
-    <button class="pri" type="submit" style="width:100%;margin-top:14px">Avaa</button>
-    <p class="note" id="gateMsg" role="alert"></p>
-  </form>
-</div>
-<div id="app" hidden>
-<header class="band">
-  <div class="wrap">
-    <div class="top">
-      <a class="brand" href="#etusivu"><h1>PGT – Poliisi Golf Tour</h1><p>Policy Golf ry:n kilpailut ja ranking</p></a>
-      <div class="ctl">
-        <label for="season" style="margin:0;color:var(--on)">Kausi</label>
-        <select id="season"></select>
-      </div>
-    </div>
-    <nav id="nav">
-      <a href="#etusivu">Etusivu</a>
-      <a href="#saannot">Säännöt ja pisteytys</a>
-      <a href="#kilpailut">Osakilpailut</a>
-      <a href="#ranking">Ranking</a>
-    </nav>
+    <label class="season">Kausi <select id="season" aria-label="Kausi"></select></label>
+    <div class="big" id="big">…</div>
+    <div class="bigl" id="bigl">Haetaan tuloksia…</div>
   </div>
+  <img class="heroimg" src="bg-800.jpg" srcset="bg-800.jpg 800w, bg.jpg 1536w" sizes="(max-width: 700px) 100vw, 55vw" width="1536" height="1024" alt="PolG-golfporukka nauraa syksyisellä golfkentällä viheriön lipun lähellä">
 </header>
+<main class="wrap">
+  <nav class="tabs" aria-label="Näkymät">
+    <a href="#ranking" data-t="ranking">Ranking</a><a href="#kilpailut" data-t="kilpailut">Osakilpailut</a><a href="#saannot" data-t="saannot">Säännöt</a>
+  </nav>
 
-<main class="band"><div class="wrap">
-  <!-- Etusivu -->
-  <section id="v-etusivu">
-    <div class="hero">
-      <a class="tile" href="#saannot">
-        <svg viewBox="0 0 56 56" aria-hidden="true"><rect x="10" y="6" width="36" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M18 18h20M18 26h20M18 34h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-        <div><b>Säännöt ja pisteytys</b><br><span>Miten rankingpisteet jaetaan</span></div>
-      </a>
-      <a class="tile" href="#kilpailut">
-        <svg viewBox="0 0 56 56" aria-hidden="true"><path d="M20 48V8l22 9-22 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><ellipse cx="28" cy="49" rx="16" ry="4" fill="currentColor" opacity=".25"/></svg>
-        <div><b>Osakilpailut</b><br><span id="tileEvents">Kauden kilpailut ja tulokset</span></div>
-      </a>
-      <a class="tile main" href="#ranking">
-        <svg viewBox="0 0 56 56" aria-hidden="true"><path d="M8 48h40" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="10" y="28" width="10" height="20" fill="currentColor" opacity=".55"/><rect x="23" y="14" width="10" height="34" fill="currentColor"/><rect x="36" y="34" width="10" height="14" fill="currentColor" opacity=".35"/></svg>
-        <div><b>Ranking</b><br><span>SCR- ja HCP-sarjojen tilanne</span></div>
-      </a>
-    </div>
-    <div class="grid leaders" id="leaders"></div>
-  </section>
-
-  <!-- Säännöt -->
-  <section id="v-saannot" hidden>
-    <h2>Säännöt ja pisteytys</h2>
-    <div class="grid">
-      <div class="card rules" id="rulesBox"></div>
-      <div class="card">
-        <h3 style="margin-bottom:12px">Rankingpisteet sijoittain</h3>
-        <div class="ptable" id="ptable"></div>
-      </div>
+  <section id="v-ranking">
+    <div class="card">
+      <h3><span>Ranking <span id="rkSeason"></span></span><small id="rkMeta"></small></h3>
+      <div class="seg" id="cats" role="group" aria-label="Sarja" style="margin:10px 0"></div>
+      <div class="scroll" id="rkTable"></div>
+      <p class="mut" style="margin:10px 0 0">Yliviivattuja tuloksia ei lasketa, koska ne eivät mahdu pelaajan parhaiden joukkoon. Pienellä kilpailun sijoitus.</p>
+      <div class="foot" style="margin-top:12px"><button class="sec" id="refreshBtn" type="button">Päivitä tulokset</button><button class="sec" id="copyBtn" type="button">Kopioi ranking</button></div>
     </div>
   </section>
 
-  <!-- Osakilpailut -->
-  <section id="v-kilpailut" hidden>
-    <h2>Osakilpailut</h2>
-    <div class="board evlist" id="evList" style="padding:0 12px"></div>
+  <section id="v-kilpailut" class="hide">
+    <div class="card">
+      <h3><span>Osakilpailut <span id="evSeason"></span></span><small id="evCount"></small></h3>
+      <div id="evList"></div>
+    </div>
   </section>
 
-  <!-- Ranking -->
-  <section id="v-ranking" hidden>
-    <div class="ctl" style="justify-content:space-between;margin-bottom:14px">
-      <h2 style="margin:0">Ranking</h2>
-      <div class="seg" id="cats" role="group" aria-label="Sarja"></div>
+  <section id="v-kisa" class="hide"></section>
+
+  <section id="v-saannot" class="hide">
+    <div class="card" id="rulesBox"></div>
+    <div class="card">
+      <h3>Rankingpisteet sijoittain</h3>
+      <div class="pts" id="ptable" style="margin-top:10px"></div>
     </div>
-    <div class="board">
-      <div class="meta"><span id="metaTxt">Ladataan…</span><span class="ctl"><button id="refreshBtn" type="button">Päivitä tulokset</button><button id="copyBtn" type="button">Kopioi tekstinä</button></span></div>
-      <div class="scroll" id="lbWrap"></div>
-    </div>
-    <p class="note">Lihavoidut pisteet lasketaan rankingiin, haaleat eivät mahdu parhaiden tulosten joukkoon. Pienellä on kilpailun sijoitus.</p>
   </section>
 
-</div></main>
-<footer class="band"><div class="wrap"><span>Policy Golf ry · PGT-ranking · tulokset: Golf GameBook</span><a href="#" id="logout">Kirjaudu ulos</a></div></footer>
+  <div class="foot mut"><span>Tulokset: Golf GameBook</span><a href="#" id="logout">Kirjaudu ulos</a></div>
+</main>
 </div>
 <div class="toast" id="toast" role="status"></div>
-
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
