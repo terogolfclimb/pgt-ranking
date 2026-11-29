@@ -1,7 +1,7 @@
 'use strict';
 {
 /* Salasana: vain SHA-256-tiiviste on koodissa. Vaihda: laske uusi tiiviste ja korvaa PASS. */
-const PASS = '834238265ca5bb67f00019b2d4bfe28c28f527c4af5fc3c6045bbf3fa77ca2ee';
+const PASS = 'e0fc930d797ae3dc31b10f7d507e93f5de6de7f84fbf052ca7b98809a0a596b1';
 const API = 'https://tournament-api.golfgamebook.com/api/1/site/tournament/';
 const SITE = 'https://tournament-site.golfgamebook.com/tournament/';
 const VIEWS = ['etusivu', 'saannot', 'kilpailut', 'ranking'];
