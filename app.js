@@ -20,14 +20,17 @@ let config = { seasons: {} }, season = null, cat = 0, events = {}, loading = fal
 const S = () => config.seasons[season] || {};
 const points = () => (S().points && S().points.length ? S().points : [100, 80, 70, 60, 55, 50, 46, 42, 39, 36, 34, 32, 30, 28, 26, 24, 22, 20, 18, 16, 14, 12, 10, 8, 6, 5, 4, 3, 2, 1]);
 const bestN = () => Number(S().bestN) || 4;
-const seasonEvents = () => (S().events || []).map(e => ({ cfg: e, ...(events[evKey(e)] || {}) })).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+const memberSet = () => new Set((S().members || []).map(key));
+const seasonEvents = () => (S().events || []).map(e => ({ cfg: e, ...(events[season + ':' + evKey(e)] || {}) })).sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
 
 /* ---------- GameBook-tulosten muunto ---------- */
 // SCR: lyöntipeli, viiva = 2 × par + 2, sijat lyöntimäärän mukaan (sama tulos = jaettu sija)
 // HCP: tasoituksellinen tulos, sama tulos = jaettu sija
 // round (1, 2, …): monikierroksisen kilpailun yksittäinen kierros omana osakilpailunaan
 const evKey = e => (e.round ? `${e.id}-${e.round}` : String(e.id));
-function convert(d, cfg) {
+function convert(d, cfg, members) {
+  // vain jäsenet: muut poistetaan ennen sijojen laskemista, jolloin sijat ovat jäsenten keskinäisiä
+  const ok = name => !members || !members.size || members.has(key(name));
   const allRounds = d.rounds || [];
   const rounds = cfg.round ? [allRounds[cfg.round - 1]].filter(Boolean) : allRounds;
   const rIds = new Set(rounds.map(r => r.id));
@@ -43,7 +46,7 @@ function convert(d, cfg) {
         else { played += Number(s) || 0; holes++; }
       });
     }
-    if (!holes) continue; // ei pelannut kierrosta lainkaan
+    if (!holes || !ok(p.name)) continue; // ei pelannut kierrosta tai ei jäsen
     scr.push({ name: clean(p.name), score: played + lines.reduce((t, x) => t + pickup(x), 0), played, lines });
   }
   scr.forEach(r => { r.pos = 1 + scr.filter(x => x.score < r.score).length; });
@@ -56,6 +59,7 @@ function convert(d, cfg) {
   const higherWins = ordered.length > 1 && parseFloat(ordered[0].score) > parseFloat(ordered[ordered.length - 1].score);
   const hcp = [];
   for (const p of hcpList) {
+    if (!ok(p.name)) continue;
     let n;
     if (cfg.round) {
       const r = (p.rounds || []).find(r => rIds.has(r.id));
@@ -107,20 +111,21 @@ function ranking(ci) {
 /* ---------- haku ---------- */
 async function loadSeason(force) {
   const list = S().events || [];
-  const todo = list.filter(e => force || !events[evKey(e)]);
+  const todo = list.filter(e => force || !events[season + ':' + evKey(e)]);
   if (!todo.length) { render(); return; }
   loading = true; render();
+  const ms = memberSet(), sn = season;
   const raw = {}; // sama GameBook-kilpailu haetaan kerran, vaikka sen kierrokset olisivat eri osakilpailuja
   const get = id => (raw[id] ||= fetch(API + encodeURIComponent(id) + '/leaderboard', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }));
   await Promise.all(todo.map(async e => {
-    const k = evKey(e);
+    const k = sn + ':' + evKey(e);
     try {
       const j = await get(e.id);
-      events[k] = convert(j.data || j, e);
-      store.set('pgt-ev-' + k, JSON.stringify(events[k]));
+      events[k] = convert(j.data || j, e, ms);
+      store.set('pgt-ev2-' + k, JSON.stringify(events[k]));
     } catch {
-      const c = store.get('pgt-ev-' + k);
-      events[k] = c ? { ...JSON.parse(c), stale: true } : { id: k, name: e.name || 'Kilpailu ' + e.id, error: true };
+      const c = store.get('pgt-ev2-' + k);
+      events[k] = c ? { ...JSON.parse(c), stale: true } : { id: evKey(e), name: e.name || 'Kilpailu ' + e.id, error: true };
     }
   }));
   loading = false; render();
@@ -176,6 +181,7 @@ function renderRules() {
     <ul style="padding-left:20px;margin:8px 0">
       <li>Jokaisesta osakilpailusta jaetaan rankingpisteitä sijoituksen mukaan. Voittaja saa <b>${fmt(p[0])} pistettä</b>, ja pisteitä saa ${p.length} parasta.</li>
       <li>Kauden <b>${n} parasta</b> osakilpailutulosta lasketaan yhteen.</li>
+      <li><b>Rankingpisteitä saavat vain PolG:n jäsenet.</b> Jos kilpailussa on muitakin pelaajia (esim. SM-kisa), sijat lasketaan jäsenten kesken.</li>
       <li><b>Tasatulokset:</b> samalla tuloksella olevat pelaajat jakavat sijan, ja sijojen pisteet lasketaan yhteen ja jaetaan tasan. Esim. kaksi pelaajaa jaetulla 1. sijalla: (${fmt(p[0])} + ${fmt(p[1] || 0)}) / 2 = ${fmt((p[0] + (p[1] || 0)) / 2)} p kummallekin.</li>
       <li><b>Viiva SCR-sarjassa:</b> viivan vetänyt pelaaja saa myös scratch-rankingpisteet. Viiva lasketaan 2 × par + 2 lyönniksi.</li>
       <li><b>Tasapisteet rankingissa:</b> edelle menee pelaaja, jolla on enemmän voittoja, sitten paremmat yksittäiset tulokset.</li>

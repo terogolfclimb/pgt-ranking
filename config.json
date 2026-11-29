@@ -59,7 +59,31 @@
           "name": "PGT5 Finaali"
         }
       ],
-      "plannedEvents": 5
+      "plannedEvents": 5,
+      "members": [
+        "Anne Averio",
+        "Erkki Purolinna",
+        "Harri Ouninkorpi",
+        "Heidi Saarinen",
+        "Heikki Sandberg",
+        "Ismo Salmenoja",
+        "Jukka Otranen",
+        "Kimmo Hyvärinen",
+        "Matti Kangaspunta",
+        "Mikko Halme",
+        "Olli Pesonen",
+        "Pasi Kilpivaara",
+        "Patrik Karlsson",
+        "Pauli Mäkelä",
+        "Risto Heinonen",
+        "Samuel Sjövall",
+        "Sanna Hänninen",
+        "Sebastian Söderholm",
+        "Teemu Kajanmaa",
+        "Tero Järvinen",
+        "Vesa Mantere",
+        "Ville Tenhunen"
+      ]
     },
     "2027": {
       "cats": [
@@ -101,7 +125,31 @@
       "bestN": 4,
       "rulesText": "Kaudella on 5 osakilpailua, joista pelaajan 4 parasta tulosta lasketaan rankingiin.",
       "events": [],
-      "plannedEvents": 5
+      "plannedEvents": 5,
+      "members": [
+        "Anne Averio",
+        "Erkki Purolinna",
+        "Harri Ouninkorpi",
+        "Heidi Saarinen",
+        "Heikki Sandberg",
+        "Ismo Salmenoja",
+        "Jukka Otranen",
+        "Kimmo Hyvärinen",
+        "Matti Kangaspunta",
+        "Mikko Halme",
+        "Olli Pesonen",
+        "Pasi Kilpivaara",
+        "Patrik Karlsson",
+        "Pauli Mäkelä",
+        "Risto Heinonen",
+        "Samuel Sjövall",
+        "Sanna Hänninen",
+        "Sebastian Söderholm",
+        "Teemu Kajanmaa",
+        "Tero Järvinen",
+        "Vesa Mantere",
+        "Ville Tenhunen"
+      ]
     }
   }
 }
