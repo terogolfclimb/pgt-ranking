@@ -1,9 +1,0 @@
-{
-  "name": "pgt-ranking",
-  "version": "1.0.0",
-  "description": "PGT – Poliisi Golf Tour: kilpailut ja ranking",
-  "main": "server.js",
-  "private": true,
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" }
-}

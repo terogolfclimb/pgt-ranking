@@ -1,0 +1,12 @@
+# PGT ranking
+
+Static PWA on GitHub Pages (same model as the Silver Games app): no backend, no Firebase.
+- Results are fetched in the browser from `https://tournament-api.golfgamebook.com/api/1/site/tournament/<id>/leaderboard`.
+- Competitions per season are listed in `config.json` (GameBook tournament ids). Add new ones there.
+- SCR is computed from hole strokes in the `scratch` list: a pickup (empty/"-" stroke) counts 2 × par + 2; positions by total strokes, equal totals share the position.
+- HCP uses the primary/secondary list whose scores are not gross scores, with GameBook positions.
+- Points: config `points` table, ties average the shared positions' points, best `bestN` results count.
+- Shared password: SHA-256 hash in `app.js` (`PASS`).
+- Bump `CACHE` in `sw.js` and `app.js?v=` in `index.html` on every release.
+- UI text is Finnish. Never use real player names (e.g. from other tours) as examples; use Matti Meikäläinen etc.
+- GameBook blocks the HeadlessChrome user agent; in Playwright tests set a normal Chrome userAgent.

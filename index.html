@@ -5,13 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PGT ranking</title>
 <meta name="theme-color" content="#0f4a34">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f4a34'/%3E%3Cpath d='M24 50V12l20 8-20 8' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Cellipse cx='32' cy='52' rx='16' ry='4' fill='%23c42032'/%3E%3C/svg%3E">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PGT">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef2ec,#08130f);--board:light-dark(#ffffff,#10201a);--ink:light-dark(#11201a,#e6eee8);--mut:light-dark(#5d6d64,#93a59a);--line:light-dark(#dbe3dc,#22362d);--green:#0f4a34;--green2:light-dark(#e3efe6,#173528);--red:light-dark(#c42032,#ff6b74);--on:#ffffff}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto;width:100%}
 .scroll{overflow-x:auto}code{overflow-wrap:anywhere}
@@ -91,11 +97,25 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 footer{margin-top:auto;color:var(--mut);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){.toast,.tile{transition:none}}
+#gate{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--green)}
+.gatebox{width:min(100%,380px);text-align:center}.gatebox h1{font-size:34px;margin:10px 0 4px}.gatebox label{text-align:left}
+#app{min-height:100vh;display:flex;flex-direction:column}
 [hidden]{display:none!important}
 @media(max-width:600px){table{font-size:13px}.lb td{font-size:17px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.tile{min-height:150px}}
 </style>
 </head>
 <body>
+<div id="gate" hidden>
+  <form class="card gatebox" id="gateForm">
+    <img src="icon.svg" alt="" width="64" height="64">
+    <h1>PGT – Poliisi Golf Tour</h1>
+    <p class="note">Policy Golf ry:n kilpailut ja ranking</p>
+    <label for="pw">Salasana</label><input id="pw" type="password" autocomplete="current-password" required>
+    <button class="pri" type="submit" style="width:100%;margin-top:14px">Avaa</button>
+    <p class="note" id="gateMsg" role="alert"></p>
+  </form>
+</div>
+<div id="app" hidden>
 <header class="band">
   <div class="wrap">
     <div class="top">
@@ -159,61 +179,18 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
       <div class="seg" id="cats" role="group" aria-label="Sarja"></div>
     </div>
     <div class="board">
-      <div class="meta"><span id="metaTxt">Ladataan…</span><button id="copyBtn" type="button">Kopioi tekstinä</button></div>
+      <div class="meta"><span id="metaTxt">Ladataan…</span><span class="ctl"><button id="refreshBtn" type="button">Päivitä tulokset</button><button id="copyBtn" type="button">Kopioi tekstinä</button></span></div>
       <div class="scroll" id="lbWrap"></div>
     </div>
     <p class="note">Lihavoidut pisteet lasketaan rankingiin, haaleat eivät mahdu parhaiden tulosten joukkoon. Pienellä on kilpailun sijoitus.</p>
   </section>
 
-  <!-- Ylläpito -->
-  <section id="v-yllapito" hidden>
-    <form class="card" id="loginForm" style="max-width:420px">
-      <h2>Ylläpito</h2>
-      <p class="note">Kirjaudu salasanalla lisätäksesi ja muokataksesi kilpailuja.</p>
-      <label for="pw">Salasana</label><input id="pw" type="password" autocomplete="current-password" required>
-      <div class="ctl" style="margin-top:14px"><button class="pri" type="submit">Kirjaudu</button><span class="note" id="loginMsg"></span></div>
-    </form>
-    <div id="adminArea" hidden>
-      <div class="ctl" style="justify-content:space-between;margin-bottom:16px"><h2 style="margin:0">Ylläpito – kausi <span id="admSeason"></span></h2><button type="button" id="logoutBtn">Kirjaudu ulos</button></div>
-      <div class="grid">
-        <form class="card" id="evForm" style="grid-column:1/-1">
-          <h2 id="formTitle">Lisää kilpailu</h2>
-          <div class="row">
-            <div><label for="fName">Kilpailun nimi</label><input id="fName" required placeholder="esim. PGT 1"></div>
-            <div><label for="fDate">Päivämäärä</label><input id="fDate" type="date" required></div>
-            <div><label for="fUrl">GameBook-linkki (valinnainen)</label><input id="fUrl" type="url" placeholder="https://tournament-site.golfgamebook.com/…"></div>
-          </div>
-          <label for="fPars">Kentän par-luvut reiittäin (tarvitaan, jos viivat kirjataan reikä reiältä)</label><input id="fPars" placeholder="4 5 3 4 3 5 4 3 4 4 4 4 4 5 4 3 4 5" inputmode="numeric">
-          <p class="note">Liitä kunkin sarjan tuloslista GameBookista: yksi pelaaja per rivi, alussa sijoitus, esim. <code>1 Matti Meikäläinen 72</code>. Tasatulokset samalla sijalla (<code>T3</code> tai <code>3</code>).</p>
-          <p class="note"><b>Viivat lyöntipelisarjassa:</b> viiva = 2 × par + 2 lyöntiä. GameBook näyttää viivan vetäneen ilman tulosta, joten täydennä rivi: <code>Erkki Esimerkki 80 V4 V5</code> (80 lyöntiä + viivat par 4- ja par 5 -reiillä = 102) tai reikä reiältä <code>Erkki Esimerkki 5 6 4 5 - 6 5 4 5 5 6 4 5 6 5 4 - 6</code>.</p>
-          <div class="grid" id="catInputs"></div>
-          <div class="ctl" style="margin-top:16px">
-            <button class="pri" type="submit" id="saveBtn">Tallenna kilpailu</button>
-            <button type="button" id="cancelBtn" hidden>Peru muokkaus</button>
-            <span class="note" id="formMsg"></span>
-          </div>
-        </form>
-        <div class="card">
-          <h3>Kauden kilpailut</h3>
-          <div id="adminList"></div>
-        </div>
-        <form class="card" id="cfgForm">
-          <h3>Kauden säännöt</h3>
-          <label for="cCats">Sarjat (pilkulla eroteltuna)</label><input id="cCats">
-          <label for="cStroke">Lyöntipelisarjat, joissa viiva = 2 × par + 2</label><input id="cStroke">
-          <label for="cBest">Laskettavien kilpailujen määrä</label><input id="cBest" type="number" min="1" max="50">
-          <label for="cPts">Pisteet sijoittain 1., 2., 3. …</label><textarea id="cPts" style="min-height:90px"></textarea>
-          <label for="cRules">Lisätietoa säännöistä (näkyy Säännöt-sivulla)</label><textarea id="cRules" style="min-height:110px;font:inherit"></textarea>
-          <div class="ctl" style="margin-top:12px"><button class="pri" type="submit">Tallenna säännöt</button><span class="note" id="cfgMsg"></span></div>
-        </form>
-      </div>
-    </div>
-  </section>
 </div></main>
-<footer class="band"><div class="wrap"><span>Policy Golf ry · PGT-ranking</span><a href="#yllapito">Ylläpito</a></div></footer>
+<footer class="band"><div class="wrap"><span>Policy Golf ry · PGT-ranking · tulokset: Golf GameBook</span><a href="#" id="logout">Kirjaudu ulos</a></div></footer>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script src="app.js"></script>
+<script src="app.js?v=1"></script>
 </body>
 </html>
