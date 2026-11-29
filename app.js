@@ -161,6 +161,7 @@ function renderRanking() {
 function show() {
   const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'etusivu';
   VIEWS.forEach(x => { $('#v-' + x).hidden = x !== v; });
+  $('#app').dataset.view = v;
   document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v));
 }
 function render() { renderSeason(); renderHome(); renderRules(); renderEvents(); renderRanking(); show(); }

@@ -12,6 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="bg.jpg" media="(min-width:701px)">
+<link rel="preload" as="image" href="bg-800.jpg" media="(max-width:700px)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -97,7 +99,12 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 footer{margin-top:auto;color:var(--mut);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){.toast,.tile{transition:none}}
-#gate{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--green)}
+#gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;background:linear-gradient(rgba(6,28,20,.25),rgba(6,28,20,.6)),url(bg.jpg) center/cover no-repeat,#0f4a34}
+.gatebox{background:color-mix(in srgb,var(--board) 92%,transparent);backdrop-filter:blur(6px);box-shadow:0 20px 50px -20px rgba(0,0,0,.7)}
+header{background:linear-gradient(90deg,rgba(15,74,52,.96) 0%,rgba(15,74,52,.82) 40%,rgba(15,74,52,.35) 100%),url(bg.jpg) center 30%/cover no-repeat;background-color:var(--green)}
+header h1,header p{text-shadow:0 2px 12px rgba(0,0,0,.45)}
+#app[data-view=etusivu] header .top{min-height:clamp(180px,26vw,320px)}
+@media(max-width:700px){#gate{background:linear-gradient(rgba(6,28,20,.2),rgba(6,28,20,.55)),url(bg-800.jpg) 38% center/cover no-repeat,#0f4a34}header{background:linear-gradient(rgba(15,74,52,.9),rgba(15,74,52,.72)),url(bg-800.jpg) center/cover no-repeat,#0f4a34}}
 .gatebox{width:min(100%,380px);text-align:center}.gatebox h1{font-size:34px;margin:10px 0 4px}.gatebox label{text-align:left}
 #app{min-height:100vh;display:flex;flex-direction:column}
 [hidden]{display:none!important}
@@ -191,6 +198,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <div class="toast" id="toast" role="status"></div>
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
