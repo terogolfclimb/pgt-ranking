@@ -6,7 +6,7 @@ const API = 'https://tournament-api.golfgamebook.com/api/1/site/tournament/';
 const SITE = 'https://tournament-site.golfgamebook.com/tournament/';
 const VIEWS = ['ranking', 'kilpailut', 'saannot', 'kisa'];
 const CATS = ['SCR', 'HCP'];
-const LABEL = { SCR: 'SCR', HCP: 'HCP PB' }; // HCP PB = tasoituksellinen pistebogey
+const LABEL = { SCR: 'SCR', HCP: 'PB HCP' }; // PB HCP = tasoituksellinen pistebogey
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,7 +26,7 @@ const seasonEvents = () => (S().events || []).map(e => ({ cfg: e, ...(events[sea
 
 /* ---------- GameBook-tulosten muunto ---------- */
 // SCR: lyöntipeli, viiva = 2 × par + 2, sijat lyöntimäärän mukaan (sama tulos = jaettu sija)
-// HCP PB: tasoituksellinen pistebogey, sama pistemäärä = jaettu sija
+// PB HCP: tasoituksellinen pistebogey, sama pistemäärä = jaettu sija
 // round (1, 2, …): monikierroksisen kilpailun yksittäinen kierros omana osakilpailunaan
 const evKey = e => (e.round ? `${e.id}-${e.round}` : String(e.id));
 function convert(d, cfg, members) {
@@ -183,7 +183,7 @@ function renderKisa(id) {
 function renderRules() {
   const p = points(), n = bestN();
   $('#rulesBox').innerHTML = `<h2>Säännöt – kausi ${esc(season)}</h2>
-    <p style="margin:10px 0 6px"><b>Sarjat:</b> <b>SCR</b> (lyöntipeli ilman tasoitusta) ja <b>HCP PB</b> (tasoituksellinen pistebogey).</p>
+    <p style="margin:10px 0 6px"><b>Sarjat:</b> <b>SCR</b> (lyöntipeli ilman tasoitusta) ja <b>PB HCP</b> (tasoituksellinen pistebogey).</p>
     <ul style="padding-left:20px;margin:8px 0">
       <li>Jokaisesta osakilpailusta jaetaan rankingpisteitä sijoituksen mukaan. Voittaja saa <b>${fmt(p[0])} pistettä</b>, ja pisteitä saa ${p.length} parasta.</li>
       <li>Kauden <b>${n} parasta</b> osakilpailutulosta lasketaan yhteen.</li>
