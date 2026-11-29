@@ -83,6 +83,22 @@ function convert(d, cfg, members) {
   return { id: evKey(cfg), name: cfg.name || d.name, date: r0.startTime || '', course: [r0.clubName, r0.courseName].filter(Boolean).map(x => x.trim()).filter((v, i, a) => a.indexOf(v) === i).join(' – '), results: { SCR: scr, HCP: hcp } };
 }
 
+// Käsin kirjattu kilpailu (esim. GameBook-sovelluksen peli ilman kilpailusivua):
+// config: { "id": "pgt2-2026", "name": "PGT2", "date": "2026-06-01", "course": "…", "scrFormat": "pb",
+//           "results": { "SCR": [["Nimi", 35], …], "HCP": [["Nimi", 36], …] } }
+// scrFormat "pb" = SCR on pistebogey ilman tasoitusta (isompi parempi), muuten lyönnit (pienempi parempi).
+function manualConvert(cfg, members) {
+  const ok = name => !members || !members.size || members.has(key(name));
+  const rank = (rows, higherWins) => {
+    const l = (rows || []).filter(r => Array.isArray(r) && r[0] && ok(r[0])).map(([name, score]) => ({ name: clean(name), score: String(score), n: Number(score) })).filter(r => Number.isFinite(r.n));
+    l.forEach(r => { r.pos = 1 + l.filter(x => (higherWins ? x.n > r.n : x.n < r.n)).length; });
+    l.forEach(r => delete r.n);
+    return l;
+  };
+  return { id: evKey(cfg), name: cfg.name, date: cfg.date || '', course: cfg.course || '', manual: true, scrPB: cfg.scrFormat === 'pb',
+    results: { SCR: rank(cfg.results?.SCR, cfg.scrFormat === 'pb'), HCP: rank(cfg.results?.HCP, true) } };
+}
+
 /* ---------- pisteytys: tasasijoilla pisteet jaetaan keskiarvona ---------- */
 function award(results, pts) {
   const rs = [...(results || [])].sort((a, b) => a.pos - b.pos);
@@ -125,6 +141,7 @@ async function loadSeason(force) {
   const get = id => (raw[id] ||= fetch(API + encodeURIComponent(id) + '/leaderboard', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }));
   await Promise.all(todo.map(async e => {
     const k = sn + ':' + evKey(e);
+    if (e.results) { events[k] = manualConvert(e, ms); return; }
     try {
       const j = await get(e.id);
       events[k] = convert(j.data || j, e, ms);
@@ -167,18 +184,18 @@ function renderEvents() {
     return `<div class="kisa"><div class="d">${esc(t.d)}<small>${esc(t.y)}</small></div><div><b>${esc(e.name || e.cfg.name || 'Kilpailu')}</b><span class="mut">${sub}</span></div><a class="btn" href="#kisa-${encodeURIComponent(evKey(e.cfg))}">Avaa</a></div>`;
   }).join('') : `<p class="mut">Kaudella ${esc(season)} ei ole vielä kilpailuja.</p>`;
 }
-function resultsTable(list, scr) {
-  return `<table><thead><tr><th>#</th><th>Pelaaja</th><th class="n">${scr ? 'Lyönnit' : 'PB'}</th><th class="n" title="Rankingpisteet">Rp</th></tr></thead><tbody>${list.map(r => `<tr><td class="pos">${r.tied ? 'T' : ''}${r.pos}.</td><td>${esc(r.name)}${r.lines?.length ? `<span class="lines">${esc(r.played)} + ${r.lines.length} ${r.lines.length > 1 ? 'viivaa' : 'viiva'} (${r.lines.map(x => 'par ' + esc(x) + ' = ' + pickup(+x)).join(', ')})</span>` : ''}</td><td class="n">${esc(r.score)}</td><td class="n tot">${fmt(r.pts)}</td></tr>`).join('')}</tbody></table>`;
+function resultsTable(list, scr, scrPB) {
+  return `<table><thead><tr><th>#</th><th>Pelaaja</th><th class="n">${scr && !scrPB ? 'Lyönnit' : 'PB'}</th><th class="n" title="Rankingpisteet">Rp</th></tr></thead><tbody>${list.map(r => `<tr><td class="pos">${r.tied ? 'T' : ''}${r.pos}.</td><td>${esc(r.name)}${r.lines?.length ? `<span class="lines">${esc(r.played)} + ${r.lines.length} ${r.lines.length > 1 ? 'viivaa' : 'viiva'} (${r.lines.map(x => 'par ' + esc(x) + ' = ' + pickup(+x)).join(', ')})</span>` : ''}</td><td class="n">${esc(r.score)}</td><td class="n tot">${fmt(r.pts)}</td></tr>`).join('')}</tbody></table>`;
 }
 function renderKisa(id) {
   const e = seasonEvents().find(x => evKey(x.cfg) === String(id));
   if (!e) { $('#v-kisa').innerHTML = '<div class="card mut">Kilpailua ei löytynyt.</div>'; return; }
-  const link = `<a href="${SITE}${encodeURIComponent(e.cfg.id)}" target="_blank" rel="noopener">Tulokset GameBookissa</a>`;
+  const link = e.cfg.results ? 'tulokset kirjattu GameBook-pelistä' : `<a href="${SITE}${encodeURIComponent(e.cfg.id)}" target="_blank" rel="noopener">Tulokset GameBookissa</a>`;
   if (!e.results) { $('#v-kisa').innerHTML = `<section class="kisahead"><h2>${esc(e.name || e.cfg.name || 'Kilpailu')}</h2><div class="sub">${e.error ? 'Tulosten haku epäonnistui. ' : 'Ladataan… '}${link}</div></section>`; return; }
   const pts = points(), per = CATS.map(n => ({ n, list: award(e.results[n], pts) }));
   $('#v-kisa').innerHTML = `<section class="kisahead"><h2>${esc(e.name)}</h2><div class="sub">${esc(fdate(e.date))}${e.course ? ' · ' + esc(e.course) : ''}${e.stale ? ' · tallennettu kopio' : ''} · ${link}</div>
-    <div class="kpis">${per.map(p => `<div class="kpi"><span>${LABEL[p.n]} -voittaja</span><b>${p.list[0] ? esc(p.list[0].name) : '–'}</b><span>${p.list[0] ? esc(p.list[0].score) + (p.n === 'SCR' ? ' lyöntiä' : ' pistettä') : ''}</span></div>`).join('')}<div class="kpi"><span>Pelaajia</span><b>${per[0].list.length || per[1].list.length}</b></div></div></section>
-    <div class="grid">${per.map(p => `<div class="card"><h3>${LABEL[p.n]}<small>${p.n === 'SCR' ? 'lyöntipeli, viiva = 2 × par + 2' : 'tasoituksellinen pistebogey'}</small></h3>${p.list.length ? resultsTable(p.list, p.n === 'SCR') : '<p class="mut">Ei tuloksia.</p>'}</div>`).join('')}</div>`;
+    <div class="kpis">${per.map(p => `<div class="kpi"><span>${LABEL[p.n]} -voittaja</span><b>${p.list[0] ? esc(p.list[0].name) : '–'}</b><span>${p.list[0] ? esc(p.list[0].score) + (p.n === 'SCR' && !e.scrPB ? ' lyöntiä' : ' pistettä') : ''}</span></div>`).join('')}<div class="kpi"><span>Pelaajia</span><b>${per[0].list.length || per[1].list.length}</b></div></div></section>
+    <div class="grid">${per.map(p => `<div class="card"><h3>${LABEL[p.n]}<small>${p.n === 'SCR' ? (e.scrPB ? 'pistebogey ilman tasoitusta' : 'lyöntipeli, viiva = 2 × par + 2') : 'tasoituksellinen pistebogey'}</small></h3>${p.list.length ? resultsTable(p.list, p.n === 'SCR', e.scrPB) : '<p class="mut">Ei tuloksia.</p>'}</div>`).join('')}</div>`;
 }
 function renderRules() {
   const p = points(), n = bestN();
