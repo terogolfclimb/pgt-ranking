@@ -1,6 +1,6 @@
 {
-  "name": "PGT – Poliisi Golf Tour",
-  "short_name": "PGT",
+  "name": "PG Tour",
+  "short_name": "PG Tour",
   "description": "Policy Golf ry:n kilpailut ja ranking",
   "start_url": "./",
   "scope": "./",
