@@ -95,8 +95,12 @@ function manualConvert(cfg, members) {
     l.forEach(r => delete r.n);
     return l;
   };
-  return { id: evKey(cfg), name: cfg.name, date: cfg.date || '', course: cfg.course || '', manual: true, scrPB: cfg.scrFormat === 'pb',
-    results: { SCR: rank(cfg.results?.SCR, cfg.scrFormat === 'pb'), HCP: rank(cfg.results?.HCP, true) } };
+  const scr = rank(cfg.results?.SCR, cfg.scrFormat === 'pb');
+  // PB SCR -> lyönnit: par + (36 − pisteet). Järjestys ja tasatulokset pysyvät samoina.
+  const par = Number(cfg.par);
+  if (cfg.scrFormat === 'pb' && par) scr.forEach(r => { r.pb = r.score; r.score = String(par + 36 - Number(r.score)); });
+  return { id: evKey(cfg), name: cfg.name, date: cfg.date || '', course: cfg.course || '', manual: true, scrPB: cfg.scrFormat === 'pb' && !par, fromPB: cfg.scrFormat === 'pb' && !!par,
+    results: { SCR: scr, HCP: rank(cfg.results?.HCP, true) } };
 }
 
 /* ---------- pisteytys: tasasijoilla pisteet jaetaan keskiarvona ---------- */
@@ -185,7 +189,7 @@ function renderEvents() {
   }).join('') : `<p class="mut">Kaudella ${esc(season)} ei ole vielä kilpailuja.</p>`;
 }
 function resultsTable(list, scr, scrPB) {
-  return `<table><thead><tr><th>#</th><th>Pelaaja</th><th class="n">${scr && !scrPB ? 'Lyönnit' : 'PB'}</th><th class="n" title="Rankingpisteet">Rp</th></tr></thead><tbody>${list.map(r => `<tr><td class="pos">${r.tied ? 'T' : ''}${r.pos}.</td><td>${esc(r.name)}${r.lines?.length ? `<span class="lines">${esc(r.played)} + ${r.lines.length} ${r.lines.length > 1 ? 'viivaa' : 'viiva'} (${r.lines.map(x => 'par ' + esc(x) + ' = ' + pickup(+x)).join(', ')})</span>` : ''}</td><td class="n">${esc(r.score)}</td><td class="n tot">${fmt(r.pts)}</td></tr>`).join('')}</tbody></table>`;
+  return `<table><thead><tr><th>#</th><th>Pelaaja</th><th class="n">${scr && !scrPB ? 'Lyönnit' : 'PB'}</th><th class="n" title="Rankingpisteet">Rp</th></tr></thead><tbody>${list.map(r => `<tr><td class="pos">${r.tied ? 'T' : ''}${r.pos}.</td><td>${esc(r.name)}${r.lines?.length ? `<span class="lines">${esc(r.played)} + ${r.lines.length} ${r.lines.length > 1 ? 'viivaa' : 'viiva'} (${r.lines.map(x => 'par ' + esc(x) + ' = ' + pickup(+x)).join(', ')})</span>` : ''}</td><td class="n">${esc(r.score)}${r.pb != null ? `<span class="lines">PB ${esc(r.pb)}</span>` : ''}</td><td class="n tot">${fmt(r.pts)}</td></tr>`).join('')}</tbody></table>`;
 }
 function renderKisa(id) {
   const e = seasonEvents().find(x => evKey(x.cfg) === String(id));
@@ -195,7 +199,7 @@ function renderKisa(id) {
   const pts = points(), per = CATS.map(n => ({ n, list: award(e.results[n], pts) }));
   $('#v-kisa').innerHTML = `<section class="kisahead"><h2>${esc(e.name)}</h2><div class="sub">${esc(fdate(e.date))}${e.course ? ' · ' + esc(e.course) : ''}${e.stale ? ' · tallennettu kopio' : ''} · ${link}</div>
     <div class="kpis">${per.map(p => `<div class="kpi"><span>${LABEL[p.n]} -voittaja</span><b>${p.list[0] ? esc(p.list[0].name) : '–'}</b><span>${p.list[0] ? esc(p.list[0].score) + (p.n === 'SCR' && !e.scrPB ? ' lyöntiä' : ' pistettä') : ''}</span></div>`).join('')}<div class="kpi"><span>Pelaajia</span><b>${per[0].list.length || per[1].list.length}</b></div></div></section>
-    <div class="grid">${per.map(p => `<div class="card"><h3>${LABEL[p.n]}<small>${p.n === 'SCR' ? (e.scrPB ? 'pistebogey ilman tasoitusta' : 'lyöntipeli, viiva = 2 × par + 2') : 'tasoituksellinen pistebogey'}</small></h3>${p.list.length ? resultsTable(p.list, p.n === 'SCR', e.scrPB) : '<p class="mut">Ei tuloksia.</p>'}</div>`).join('')}</div>`;
+    <div class="grid">${per.map(p => `<div class="card"><h3>${LABEL[p.n]}<small>${p.n === 'SCR' ? (e.scrPB ? 'pistebogey ilman tasoitusta' : e.fromPB ? 'lyönnit laskettu PB SCR:stä: par + (36 − PB)' : 'lyöntipeli, viiva = 2 × par + 2') : 'tasoituksellinen pistebogey'}</small></h3>${p.list.length ? resultsTable(p.list, p.n === 'SCR', e.scrPB) : '<p class="mut">Ei tuloksia.</p>'}</div>`).join('')}</div>`;
 }
 function renderRules() {
   const p = points(), n = bestN();
