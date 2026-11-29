@@ -197,5 +197,10 @@ $('#gateForm').addEventListener('submit', async e => {
 });
 $('#logout').addEventListener('click', e => { e.preventDefault(); store.set('pgt-pass', ''); location.reload(); });
 if (store.get('pgt-pass') === PASS) boot(); else { $('#gate').hidden = false; $('#pw').focus(); }
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // kun uusi versio ottaa ohjat, ladataan sivu kerran uudelleen, jotta päivitys näkyy heti
+  const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+}
 }
