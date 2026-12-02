@@ -80,7 +80,7 @@ function convert(d, cfg, members) {
   hcp.forEach(r => { r.pos = 1 + hcp.filter(x => (higherWins ? x.n > r.n : x.n < r.n)).length; });
   hcp.forEach(r => delete r.n);
   const r0 = rounds[0] || {};
-  return { id: evKey(cfg), name: cfg.name || d.name, date: r0.startTime || '', course: [r0.clubName, r0.courseName].filter(Boolean).map(x => x.trim()).filter((v, i, a) => a.indexOf(v) === i).join(' – '), results: { SCR: scr, HCP: hcp } };
+  return { id: evKey(cfg), name: cfg.name || d.name, date: r0.startTime || '', course: [[r0.clubName, r0.courseName].filter(Boolean).map(x => x.trim()).filter((v, i, a) => a.indexOf(v) === i).join(' – '), cfg.city].filter(Boolean).join(', '), results: { SCR: scr, HCP: hcp } };
 }
 
 // Käsin kirjattu kilpailu (esim. GameBook-sovelluksen peli ilman kilpailusivua):
@@ -99,7 +99,7 @@ function manualConvert(cfg, members) {
   // PB SCR -> lyönnit: par + (36 − pisteet). Järjestys ja tasatulokset pysyvät samoina.
   const par = Number(cfg.par);
   if (cfg.scrFormat === 'pb' && par) scr.forEach(r => { r.pb = r.score; r.score = String(par + 36 - Number(r.score)); });
-  return { id: evKey(cfg), name: cfg.name, date: cfg.date || '', course: cfg.course || '', manual: true, scrPB: cfg.scrFormat === 'pb' && !par, fromPB: cfg.scrFormat === 'pb' && !!par,
+  return { id: evKey(cfg), name: cfg.name, date: cfg.date || '', course: [cfg.course, cfg.city].filter(Boolean).join(', '), manual: true, scrPB: cfg.scrFormat === 'pb' && !par, fromPB: cfg.scrFormat === 'pb' && !!par,
     results: { SCR: scr, HCP: rank(cfg.results?.HCP, true) } };
 }
 

@@ -42,7 +42,8 @@
       "events": [
         {
           "id": 85476,
-          "name": "PGT1"
+          "name": "PGT1",
+          "city": "Porvoo"
         },
         {
           "id": "pgt2-2026",
@@ -192,21 +193,25 @@
               ]
             ]
           },
-          "par": 72
+          "par": 72,
+          "city": "Mäntsälä"
         },
         {
           "id": 90992,
           "round": 1,
-          "name": "PGT3 SM 1. krs"
+          "name": "PGT3 SM 1. krs",
+          "city": "Nokia"
         },
         {
           "id": 90992,
           "round": 2,
-          "name": "PGT4 SM 2. krs"
+          "name": "PGT4 SM 2. krs",
+          "city": "Nokia"
         },
         {
           "id": 93256,
-          "name": "PGT5 Finaali"
+          "name": "PGT5 Finaali",
+          "city": "Hämeenlinna"
         }
       ],
       "plannedEvents": 5,
